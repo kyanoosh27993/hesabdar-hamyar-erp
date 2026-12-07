@@ -108,6 +108,9 @@ builder.Services.AddRateLimiter(o =>
 builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+// قرارداد فرانت‌اند: وضعیت‌ها و ماهیت‌ها به‌صورت رشته («Draft»، «Debit»، …) — نه عدد
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(
+    new System.Text.Json.Serialization.JsonStringEnumConverter()));
 
 var app = builder.Build();
 
