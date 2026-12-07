@@ -2,9 +2,10 @@
 // سیاست tenant_isolation روی همه جداول مستأجردار: ردیف‌ها فقط با SET app.tenant_id
 // (TenantScopeConnectionInterceptor) قابل دیدن/نوشتن‌اند؛ اتصال بدون scope یا با شناسه صفر = هیچ.
 // مهاجرت‌ها با نقش مالک اجرا می‌شوند و از RLS معاف‌اند؛ نقش اجرای برنامه باید غیرمالک باشد.
-#nullable disable
-
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
 
 namespace Hesabdar.Modules.FiscalCalendar.Infrastructure.Migrations
 {

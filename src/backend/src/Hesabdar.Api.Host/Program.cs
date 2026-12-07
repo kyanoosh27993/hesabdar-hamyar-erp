@@ -39,7 +39,7 @@ builder.Host.UseSerilog((ctx, cfg) => cfg
 var connectionString = Environment.GetEnvironmentVariable("HESABDAR_DB")
     ?? builder.Configuration.GetConnectionString("Default")
     ?? "Host=localhost;Database=hesabdar;Username=postgres;Password=postgres";
-static Action<IServiceProvider, DbContextOptionsBuilder> Pg(string cs) => (sp, o) => o.UseNpgsql(cs)
+static Action<IServiceProvider, DbContextOptionsBuilder> Pg(string cs) => (sp, o) => o.UseNpgsql(cs).UseSnakeCaseNamingConvention()
     .AddInterceptors(new TenantScopeConnectionInterceptor(sp.GetRequiredService<ITenantContext>()));
 builder.Services.AddDbContext<IdentityDbContext>(Pg(connectionString));
 builder.Services.AddDbContext<SubscriptionDbContext>(Pg(connectionString));

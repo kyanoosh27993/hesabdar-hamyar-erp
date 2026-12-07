@@ -19,17 +19,17 @@ namespace Hesabdar.Modules.Currency.Infrastructure.Migrations
                 schema: "currency",
                 columns: table => new
                 {
-                    CompanyId = table.Column<Guid>(type: "uuid", nullable: false),
-                    TenantId = table.Column<Guid>(type: "uuid", nullable: false),
-                    Unit = table.Column<string>(type: "text", nullable: false),
-                    ConversionFactor = table.Column<decimal>(type: "numeric", nullable: false),
-                    UpdatedBy = table.Column<Guid>(type: "uuid", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    RowVersion = table.Column<long>(type: "bigint", nullable: false)
+                    company_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    unit = table.Column<string>(type: "text", nullable: false),
+                    conversion_factor = table.Column<decimal>(type: "numeric", nullable: false),
+                    updated_by = table.Column<Guid>(type: "uuid", nullable: false),
+                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    row_version = table.Column<long>(type: "bigint", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_currency_settings", x => x.CompanyId);
+                    table.PrimaryKey("pk_currency_settings", x => x.company_id);
                 });
         }
 
