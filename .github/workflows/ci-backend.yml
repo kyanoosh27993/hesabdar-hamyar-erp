@@ -39,7 +39,7 @@ jobs:
       # ---------- PostgreSQL برای تست یکپارچه ----------
       - name: Start PostgreSQL 16
         run: |
-          sudo docker run -d --name pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16
+          sudo docker run -d --name pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=hesabdar -p 5432:5432 postgres:16
           for i in $(seq 1 30); do
             sudo docker exec pg pg_isready -U postgres && break
             sleep 1
@@ -47,26 +47,27 @@ jobs:
 
       - name: Prepare app role (non-owner — RLS enforcement)
         run: |
-          sudo docker exec pg psql -U postgres -c "CREATE ROLE hesabdar_app LOGIN PASSWORD 'app-password';"
-          sudo docker exec pg psql -U postgres -c "GRANT CONNECT ON DATABASE postgres TO hesabdar_app;"
-          sudo docker exec pg psql -U postgres -c "GRANT USAGE, CREATE ON SCHEMA public TO hesabdar_app;"
+          sudo docker exec pg psql -U postgres -d hesabdar -c "CREATE ROLE hesabdar_app LOGIN PASSWORD 'app-password';"
+          sudo docker exec pg psql -U postgres -d hesabdar -c "GRANT CONNECT ON DATABASE hesabdar TO hesabdar_app;"
+          sudo docker exec pg psql -U postgres -d hesabdar -c "GRANT USAGE, CREATE ON SCHEMA public TO hesabdar_app;"
 
       - name: Migrate as owner + grant to app role
         run: |
           dotnet tool install -g dotnet-ef --version 8.0.11
           export ASPNETCORE_ENVIRONMENT=Development
+          export HESABDAR_DB="Host=localhost;Database=hesabdar;Username=postgres;Password=postgres"
           dotnet ef database update --context Hesabdar.Modules.IdentityAccess.Infrastructure.IdentityDbContext --startup-project src/backend/src/Hesabdar.Api.Host --project src/backend/Modules/IdentityAccess/Infrastructure --no-build
           dotnet ef database update --context Hesabdar.Modules.SubscriptionLicensing.Infrastructure.SubscriptionDbContext --startup-project src/backend/src/Hesabdar.Api.Host --project src/backend/Modules/SubscriptionLicensing/Infrastructure --no-build
           dotnet ef database update --context Hesabdar.Modules.FiscalCalendar.Infrastructure.FiscalCalendarDbContext --startup-project src/backend/src/Hesabdar.Api.Host --project src/backend/Modules/FiscalCalendar/Infrastructure --no-build
           dotnet ef database update --context Hesabdar.Modules.Currency.Infrastructure.CurrencyDbContext --startup-project src/backend/src/Hesabdar.Api.Host --project src/backend/Modules/Currency/Infrastructure --no-build
           dotnet ef database update --context Hesabdar.Modules.DocumentJournal.Infrastructure.LedgerDbContext --startup-project src/backend/src/Hesabdar.Api.Host --project src/backend/Modules/DocumentJournal/Infrastructure --no-build
-          sudo docker exec pg psql -U postgres -c "GRANT USAGE ON SCHEMA identity, subscription, fiscal_calendar, currency, ledger, public TO hesabdar_app;"
-          sudo docker exec pg psql -U postgres -c "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA identity, subscription, fiscal_calendar, currency, ledger TO hesabdar_app;"
-          sudo docker exec pg psql -U postgres -c "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA identity TO hesabdar_app;"
+          sudo docker exec pg psql -U postgres -d hesabdar -c "GRANT USAGE ON SCHEMA identity, subscription, fiscal_calendar, currency, ledger, public TO hesabdar_app;"
+          sudo docker exec pg psql -U postgres -d hesabdar -c "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA identity, subscription, fiscal_calendar, currency, ledger TO hesabdar_app;"
+          sudo docker exec pg psql -U postgres -d hesabdar -c "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA identity TO hesabdar_app;"
 
       - name: Integration tests (app role + RLS)
         env:
-          HESABDAR_IT_CONN: Host=localhost;Database=postgres;Username=hesabdar_app;Password=app-password
+          HESABDAR_IT_CONN: Host=localhost;Database=hesabdar;Username=hesabdar_app;Password=app-password
         run: dotnet test src/backend/tests/Hesabdar.IntegrationTests/Hesabdar.IntegrationTests.csproj --nologo -v q
 
       - name: Upload test results
