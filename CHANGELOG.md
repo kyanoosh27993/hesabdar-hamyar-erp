@@ -12,6 +12,7 @@
 - طراحی Workflow ریلیز آینده: `docs/release/RELEASE_WORKFLOW.md` (بدون هیچ Release ساختگی؛ تا وجود Backend تولید EXE ممکن نیست).
 
 ### Changed
+- تغییر نام مخزن از `-ERP` به `hesabdar-hamyar-erp` با تأیید صاحب برنامه (مورد ۱۰.۱ گزارش ممیزی) + هم‌گام‌سازی همه ارجاع‌ها و توضیح About با نسخه 0.3.1.
 - README هم‌گام با وضعیت واقعی (0.1.0 → 0.3.1؛ بلوک ERP-STATUS با گارد) — رفع ایراد ممیزی.
 - `docs/RULES.md` نسخه 2.0: قوانین ۱۳-۲۲ معادل ERP گرفتند (Flutter/Dart/JSH/inventory_moves/ESC-POS/pubspec → C#/React/TypeScript/PostgreSQL؛ اصول بدون حذف).
 - Q01 و Q17 از `docs/OPEN_QUESTIONS.md` حذف و در ADR ثبت شدند (۱۸ تصمیم باز).
