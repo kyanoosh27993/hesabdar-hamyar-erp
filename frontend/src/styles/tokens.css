@@ -1,0 +1,148 @@
+/* ---------- تولیدی خودکار از tokens/tokens.json — ویرایش دستی ممنوع ---------- */
+/* حسابدار همیار ERP — Design Tokens (ADR-013، DESIGN_SYSTEM بخش ۳) */
+
+:root {
+  --hd-space-unit: 4px;
+  --hd-space-1: 4px;
+  --hd-space-2: 8px;
+  --hd-space-3: 12px;
+  --hd-space-4: 16px;
+  --hd-space-5: 20px;
+  --hd-space-6: 24px;
+  --hd-space-7: 32px;
+  --hd-space-8: 40px;
+  --hd-space-9: 48px;
+  --hd-space-10: 64px;
+  --hd-space-11: 80px;
+  --hd-space-12: 96px;
+  --hd-radius-sm: 6px;
+  --hd-radius-md: 8px;
+  --hd-radius-glass: 14px;
+  --hd-radius-xl: 18px;
+  --hd-radius-pill: 999px;
+  --hd-glass-blur: 20px;
+  --hd-glass-radius: 14px;
+  --hd-glass-highlight-alpha: 0.18;
+  --hd-z-content: 0;
+  --hd-z-sticky-grid-header: 10;
+  --hd-z-sticky-toolbar: 20;
+  --hd-z-sidebar: 100;
+  --hd-z-topbar: 110;
+  --hd-z-popover: 200;
+  --hd-z-modal-backdrop: 300;
+  --hd-z-modal: 310;
+  --hd-z-notification: 400;
+  --hd-z-tooltip: 500;
+  --hd-font-table: 13px;
+  --hd-font-body: 14px;
+  --hd-font-subtitle: 16px;
+  --hd-font-title: 18px;
+  --hd-font-metric: 24px;
+  --hd-line-height-body: 1.7;
+  --hd-grid-header-height: 42px;
+  --hd-button-height-sm: 28px;
+  --hd-button-height-sm-max: 30px;
+  --hd-button-height-md: 34px;
+  --hd-cell-padding-x: 10px;
+  --hd-sidebar-width-expanded: 236px;
+  --hd-sidebar-width-icon: 56px;
+  --hd-topbar-height: 52px;
+  --hd-doc-status-dot: 8px;
+  --hd-grid-row-height-compact: 36px;
+  --hd-grid-row-height-comfortable: 44px;
+  --hd-cell-padding-y-compact: 8px;
+  --hd-cell-padding-y-comfortable: 12px;
+  --hd-print-bg: #FFFFFF;
+  --hd-print-text: #000000;
+  --hd-print-muted: #444444;
+  --hd-print-rule: #000000;
+  --hd-print-accent-header: #000000;
+}
+
+:root[data-theme="dark"] {
+  --hd-color-bg: #081426;
+  --hd-color-bg-secondary: #0B1C32;
+  --hd-color-glass: rgba(25,55,90,0.62);
+  --hd-color-glass-strong: rgba(35,75,120,0.72);
+  --hd-color-border: rgba(160,205,255,0.28);
+  --hd-color-primary: #238BFA;
+  --hd-color-secondary: #7557E8;
+  --hd-color-success: #20C7A5;
+  --hd-color-warning: #F4B740;
+  --hd-color-danger: #F15B69;
+  --hd-color-info: #35B9E8;
+  --hd-color-text-primary: #F4F8FF;
+  --hd-color-text-secondary: #A9BCD5;
+  --hd-color-surface-table: rgba(25,55,90,0.94);
+  --hd-color-surface-table-header: #0B1C32;
+  --hd-color-text-on-accent: #081426;
+  --hd-color-focus-ring: #238BFA;
+  --hd-color-glass-highlight: rgba(180,215,255,0.18);
+  --hd-shadow-1: 0 2px 6px rgba(8,20,38,0.30), 0 10px 24px rgba(8,20,38,0.22);
+  --hd-shadow-2: 0 4px 10px rgba(8,20,38,0.38), 0 16px 40px rgba(8,20,38,0.28);
+  --hd-shadow-3: 0 6px 14px rgba(8,20,38,0.45), 0 20px 48px rgba(8,20,38,0.32), 0 32px 80px rgba(8,20,38,0.20);
+  --hd-glass-surface: var(--hd-color-glass);
+  --hd-glass-surface-strong: var(--hd-color-glass-strong);
+}
+
+:root[data-theme="light"] {
+  --hd-color-bg: #EEF4FC;
+  --hd-color-bg-secondary: #E5EDF8;
+  --hd-color-glass: rgba(255,255,255,0.68);
+  --hd-color-glass-strong: rgba(255,255,255,0.86);
+  --hd-color-border: rgba(100,135,180,0.25);
+  --hd-color-primary: #1769D2;
+  --hd-color-secondary: #7557D9;
+  --hd-color-success: #159B83;
+  --hd-color-warning: #B77A13;
+  --hd-color-danger: #D74455;
+  --hd-color-info: #168BB5;
+  --hd-color-text-primary: #14253D;
+  --hd-color-text-secondary: #60738C;
+  --hd-color-surface-table: rgba(255,255,255,0.95);
+  --hd-color-surface-table-header: #E5EDF8;
+  --hd-color-text-on-accent: #FFFFFF;
+  --hd-color-focus-ring: #1769D2;
+  --hd-color-glass-highlight: rgba(255,255,255,0.9);
+  --hd-shadow-1: 0 2px 6px rgba(20,40,70,0.10), 0 10px 24px rgba(20,40,70,0.06);
+  --hd-shadow-2: 0 4px 10px rgba(20,40,70,0.14), 0 16px 40px rgba(20,40,70,0.08);
+  --hd-shadow-3: 0 6px 14px rgba(20,40,70,0.18), 0 20px 48px rgba(20,40,70,0.12), 0 32px 80px rgba(20,40,70,0.08);
+  --hd-glass-surface: var(--hd-color-glass);
+  --hd-glass-surface-strong: var(--hd-color-glass-strong);
+}
+
+:root[data-density="compact"] {
+  --hd-grid-row-height: var(--hd-grid-row-height-compact);
+  --hd-cell-padding-y: var(--hd-cell-padding-y-compact);
+}
+:root[data-density="comfortable"] {
+  --hd-grid-row-height: var(--hd-grid-row-height-comfortable);
+  --hd-cell-padding-y: var(--hd-cell-padding-y-comfortable);
+}
+
+:root[data-effects="reduced"] {
+  --hd-glass-blur: 0px;
+}
+
+:root[data-theme="dark"][data-effects="reduced"] {
+  --hd-color-glass: rgba(25, 55, 90, 0.97);
+  --hd-color-glass-strong: rgba(35, 75, 120, 0.97);
+  --hd-glass-surface: var(--hd-color-glass);
+  --hd-glass-surface-strong: var(--hd-color-glass-strong);
+  --hd-shadow-1: 0 1px 3px rgba(0,0,0,0.12);
+  --hd-shadow-2: 0 1px 3px rgba(0,0,0,0.14);
+  --hd-shadow-3: 0 2px 6px rgba(0,0,0,0.16);
+  --hd-glass-highlight-alpha: 0;
+}
+
+:root[data-theme="light"][data-effects="reduced"] {
+  --hd-color-glass: rgba(255, 255, 255, 0.97);
+  --hd-color-glass-strong: rgba(255, 255, 255, 0.97);
+  --hd-glass-surface: var(--hd-color-glass);
+  --hd-glass-surface-strong: var(--hd-color-glass-strong);
+  --hd-shadow-1: 0 1px 3px rgba(0,0,0,0.12);
+  --hd-shadow-2: 0 1px 3px rgba(0,0,0,0.14);
+  --hd-shadow-3: 0 2px 6px rgba(0,0,0,0.16);
+  --hd-glass-highlight-alpha: 0;
+}
+

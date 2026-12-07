@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>حسابدار همیار ERP</title>
+    <script>
+      // ضد FOUC (بند ۵۲ گام ۲) — اجرا قبل از هر CSS/JS باندل؛ منبع حقیقت = tokens.json
+      ;(function () {
+        try {
+          var saved = localStorage.getItem('hd-theme')
+          if (saved !== 'dark' && saved !== 'light') {
+            saved = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+          }
+          document.documentElement.setAttribute('data-theme', saved)
+          var reduced = localStorage.getItem('hd-effects-reduced')
+          if (reduced === null) {
+            reduced = window.matchMedia && window.matchMedia('(prefers-reduced-transparency: reduce)').matches ? '1' : '0'
+          }
+          if (reduced === '1') document.documentElement.setAttribute('data-effects', 'reduced')
+          document.documentElement.setAttribute('data-density', localStorage.getItem('hd-density') || 'compact')
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark')
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

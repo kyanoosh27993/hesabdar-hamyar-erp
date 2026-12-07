@@ -1,0 +1,178 @@
+/* حسابدار همیار ERP — استایل پایه (فقط توکن — DESIGN_SYSTEM بخش ۳ قاعده ۱) */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  direction: rtl;
+}
+
+body {
+  font-family: 'Vazirmatn', Tahoma, 'Segoe UI', sans-serif; /* fallback مستند ADR-014 */
+  font-size: var(--hd-font-body);
+  line-height: var(--hd-line-height-body);
+  background: var(--hd-color-bg);
+  color: var(--hd-color-text-primary);
+  direction: rtl;
+  text-align: start;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* شیشه‌ای استاندارد و Strong — ماتریس بخش ۴ DESIGN_SYSTEM */
+.hd-glass {
+  background: var(--hd-glass-surface);
+  backdrop-filter: blur(var(--hd-glass-blur));
+  -webkit-backdrop-filter: blur(var(--hd-glass-blur));
+  border: 1px solid var(--hd-color-border);
+  border-radius: var(--hd-radius-glass);
+  box-shadow: var(--hd-shadow-2);
+  position: relative;
+}
+
+.hd-glass::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: 1px;
+  border-radius: var(--hd-radius-glass) var(--hd-radius-glass) 0 0;
+  background: var(--hd-color-glass-highlight);
+  opacity: var(--hd-glass-highlight-alpha);
+  pointer-events: none;
+}
+
+.hd-glass-strong {
+  background: var(--hd-glass-surface-strong);
+  backdrop-filter: blur(var(--hd-glass-blur));
+  -webkit-backdrop-filter: blur(var(--hd-glass-blur));
+  border: 1px solid var(--hd-color-border);
+  border-radius: var(--hd-radius-glass);
+  box-shadow: var(--hd-shadow-2);
+  position: relative;
+}
+
+.hd-glass-strong::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: 1px;
+  border-radius: var(--hd-radius-glass) var(--hd-radius-glass) 0 0;
+  background: var(--hd-color-glass-highlight);
+  opacity: var(--hd-glass-highlight-alpha);
+  pointer-events: none;
+}
+
+/* بدنه Grid مات — هرگز شیشه‌ای نیست (بخش ۴.۱) */
+.hd-surface-table {
+  background: var(--hd-color-surface-table);
+  border: 1px solid var(--hd-color-border);
+  border-radius: var(--hd-radius-glass);
+}
+
+.hd-surface-table-header {
+  background: var(--hd-color-surface-table-header); /* مات کامل بدون آلفا */
+}
+
+/* فوکوس کیبورد — فقط در ناوبری کیبورد (بخش ۳.۴) */
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--hd-color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ارقام مالی — ستون‌های عددی همیشه tabular-nums (بخش ۳.۴) */
+.hd-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* isolate شناسه‌های لاتین درون متن فارسی (بخش ۶.۳) */
+.hd-isolate {
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
+}
+
+/* آیکن جهت‌دار در RTL آینه می‌شود؛ بی‌جهت‌ها هرگز (بخش ۶.۳) */
+.hd-flip-rtl {
+  transform: scaleX(-1);
+}
+
+/* دسترس‌پذیری — متن فقط برای صفحه‌خوان */
+.hd-visually-hidden {
+  position: absolute;
+  block-size: 1px;
+  inline-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* اسکلتون بارگذاری (بخش ۹.۱۰) — جهت‌گیری خنثی (عمودی) */
+.hd-skeleton {
+  background: linear-gradient(
+    to bottom,
+    var(--hd-color-bg-secondary) 0%,
+    var(--hd-color-border) 50%,
+    var(--hd-color-bg-secondary) 100%
+  );
+  background-size: 200% 100%;
+  animation: hd-skeleton-wave 1.4s ease infinite;
+  border-radius: var(--hd-radius-md);
+}
+
+@keyframes hd-skeleton-wave {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hd-skeleton {
+    animation: none;
+  }
+}
+
+/* قواعد چاپ پایه — بدون گلس، زمینه سفید، توکن‌های چاپ (بخش ۱۲ DESIGN_SYSTEM) */
+@media print {
+  body {
+    background: var(--hd-print-bg) !important;
+    color: var(--hd-print-text) !important;
+    font-size: var(--hd-font-body);
+  }
+
+  .hd-glass,
+  .hd-glass-strong {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--hd-print-bg) !important;
+    border-color: var(--hd-print-rule) !important;
+    box-shadow: none !important;
+  }
+
+  .hd-no-print {
+    display: none !important;
+  }
+
+  .hd-print-block {
+    display: block !important;
+  }
+}
