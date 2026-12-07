@@ -1,9 +1,9 @@
 {
   "name": "hesabdar-hamyar-erp-frontend",
   "private": true,
-  "version": "0.5.1",
+  "version": "0.6.0",
   "type": "module",
-  "description": "حسابدار همیار ERP — Frontend فاز ۳ (React + TypeScript + Design System توکن‌محور)",
+  "description": "حسابدار همیار ERP — Frontend فاز ۳/۴ (React + TypeScript + Design System توکن‌محور + آداپتور API)",
   "scripts": {
     "tokens": "node scripts/build-tokens.mjs",
     "dev": "npm run tokens && vite",

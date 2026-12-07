@@ -3,6 +3,30 @@
 تمام تغییرات قابل مشاهده این محصول در این فایل ثبت می‌شود.
 قالب بر پایه Keep a Changelog؛ نسخه‌گذاری SemVer.
 
+## [0.6.0] — ۱۴۰۵/۰۹/۱۷ — فاز ۴-ب: Backend واقعی با PostgreSQL + Migration/RLS + آداپتور API
+
+### Added
+- **Backend ماژولار کامل (ARCHITECTURE بخش ۸):** پنج ماژول Domain-Driven (SubscriptionLicensing، IdentityAccess، FiscalCalendar، Currency، DocumentJournal) با لایه‌های Domain/Contracts/Application/Infrastructure/Presentation + SharedKernel مرکزی؛ کامپایل محلی صفر خطا/صفر هشدار (dotnet 8.0.428 + EF Core 8.0.11 + Npgsql 8.0.11).
+- **Migration نسخه‌دار + RLS (ADR-004):** InitialCreate برای ۵ Context با dotnet-ef؛ سیاست `tenant_isolation` روی همه جداول مستأجردار با `SET app.tenant_id` روی هر اتصال (TenantScopeConnectionInterceptor — fail-closed)؛ پسوند pg_trgm برای جستجوی «شامل» شرح سند.
+- **احراز هویت واقعی (SECURITY بخش ۳):** ورود با Argon2id (پارامترهای OWASP)، JWT ۱۵ دقیقه، Refresh چرخشی با Reuse Detection و ابطال زنجیره، قفل تدریجی بعد از ۵ تلاش ناموفق، Rate limit ورود؛ scope عملیاتی روی نشست سرور با `PUT /auth/context`.
+- **RBAC deny-by-default:** `IPermissionChecker` با کلیدهای `form.F{No}.{Op}`؛ ادمین سیستم همه کلیدها؛ ممیزی append-only با زنجیره HMAC؛ endpoint خواندن ممیزی و بازگردانی با مجوز.
+- **لایسنس ماژولی تجاری (ADR-023 — دستور صاحب برنامه):** رجیستری `ModuleKeys` (چندشرکتی/انبار/خزانه/حقوق/هوش مصنوعی/کست‌کنترل/تولید/…)؛ `EntitlementService` منبع واحد (اشتراک ∪ لایسنس HMAC)؛ گیت چندشرکتی — تعریف شرکت دوم بدون خرید `multi_company` با `ERR-422-MODULE-NOT-LICENSED` رد می‌شود؛ ضد clock-rollback سطح تنانت (RSK-12)؛ `/api/v1/license/{status,activate}`.
+- **واحد پول شرکت (ADR-022 — Q03 نهایی):** انتخاب ریال/تومان هنگام تعریف شرکت و تغییر بدون محدودیت با ضریب ثابت ۱ تومان = ۱۰ ریال؛ ذخیره همیشه ریال، تبدیل فقط لایه نمایش/ورودی (`MoneyService` Half-Up)؛ ممیزی کامل «از چه به چه».
+- **سال مالی و کدینگ سمت سرور:** ایجاد سال مالی با ۱۲ دوره خودکار و گارد هم‌پوشانی؛ کدینگ یونیک چهارسطحی (ADR-020 — کل۲/معین۶ مستقل/معین۲۷/تفصیلی۹) با پیام‌های فارسی یکسان با فرانت؛ فقط برگ کدینگ قابل ثبت.
+- **اسناد با State Machine مرکزی (DEC-09):** ثبت موقت/تأیید/ثبت دائمی فقط برای مرتب‌شده/قفل/بازگشایی با دلیل؛ تراز اجباری (ناتراز فقط با مجوز ویژه ادمین)؛ حذف فقط منطقی (Voided) با snapshot قابل بازگردانی؛ شماره ثبت با کوچک‌ترین جاافتاده؛ مرتب‌سازی بازه‌ای بر اساس تاریخ سند با بازتوزیع شماره دائمی و مستثنا کردن قفل‌شده‌ها (port کامل numbering.ts)؛ کوپی سند/ردیف‌ها؛ GridQuery v1 سرور-سمت با زیرجمع.
+- **تست‌ها:** ۵۵/۵۵ تست واحد محلی سبز (پول/ارقام/کدینگ/State Machine/Argon2id/Entitlement/گیت چندشرکتی/واحد پول/سال مالی/لایسنس) + Integration واقعی با PostgreSQL ۱۶ در CI (ورود→شرکت→واحد پول→سال مالی→کدینگ→سند→گذار→مرتب‌سازی→ممیزی→جداسازی RLS با اتصال بدون scope = صفر ردیف) — workflow جدید `ci-backend` (build+unit+migrate+نقش غیرمالک+integration+docker) و Dockerfile چندمرحله‌ای.
+- **آداپتور API فرانت‌اند (Q21 گزینه ۱ — UI بدون تغییر):** `frontend/src/lib/api/client.ts` با refresh چرخشی خودکار، خطای ProblemDetails فارسی و endpointهای کامل فاز ۴-ب؛ ۸ تست جدید — گیت فرانت کامل سبز (۱۹۸ تست + سه گارد + build).
+
+### Fixed
+- regex اعتبارسنجی کدینگ ارقام فارسی را می‌پذیرفت (`\d` یونیکد) — به `[0-9]` محدود شد؛ ورودی پیش از اعتبارسنجی نرمال می‌شود (RULES ق۱).
+- query آرایه‌های ماژول لایسنس با materialization سازگار همه providerها شد؛ بازه‌های مرتب‌شده با ValueConverter JSON (سازگار jsonb و تست محلی).
+- درخواست ۴۰۱ بدون refresh دوباره بی‌پایان تکرار می‌شد — یک‌بار retry با چرخش توکن (SEC-G06).
+
+### Security
+- Secret فقط از env (JWT/ممیزی/لایسنس/رمز اولیه ادمین) — هیچ مقداری در سورس؛ مهاجرت‌ها با نقش مالک و نقش اجرای برنامه غیرمالک است (RLS واقعاً اعمال می‌شود — تست CI اثبات می‌کند).
+
+ممیزی زبان فارسی این نسخه: گارد ماشینی `guard:fa` سبز + بازخوانی دستی (قانون ۲۳).
+
 ## [0.5.1] — ۱۴۰۵/۰۹/۱۶ — تم‌های پویا و زنده + کلیدهای رنگی سطرها (تطابق نمونه مرجع صاحب برنامه — ADR-021)
 
 ### Changed
