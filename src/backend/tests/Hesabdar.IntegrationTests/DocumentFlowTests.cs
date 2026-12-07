@@ -70,7 +70,8 @@ public class DocumentFlowTests(ApiFixture fx)
 
         // ۲) واحد پول ثبت‌شده = IRT
         var unitRes = await fx.Client.GetAsync($"/api/v1/companies/{companyId}/currency-unit");
-        Assert.Equal("\"IRT\"", (await unitRes.Content.ReadAsStringAsync()).Trim());
+        var unitBody = await unitRes.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("IRT", unitBody.GetProperty("unit").GetString());
 
         // ۳) سال مالی با ۱۲ دوره
         var fyRes = await fx.Client.PostAsJsonAsync($"/api/v1/companies/{companyId}/fiscal-years",
