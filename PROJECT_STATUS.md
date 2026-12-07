@@ -14,7 +14,7 @@
 | ۰ — امکان‌سنجی محیط | Implemented | `docs/phase0/ENVIRONMENT_ASSESSMENT.md` (آزمون‌های واقعی ثبت‌شده) |
 | ۱ — تحلیل نیازمندی‌ها | Implemented | اسناد `docs/phase1/` با شناسه‌های یکتا و معیار پذیرش |
 | ۲ — معماری و طراحی | Implemented | اسناد `docs/phase2/` + ۱۲ ADR |
-| ۳ — UI/UX و Design System | Tested (گیت ماشینی) + Pending (تأیید بصری) | `docs/reports/PHASE3_REPORT.md` + `frontend/` (۱۵۸ تست سبز، CI `phase3-ui`) |
+| ۳ — UI/UX و Design System | Tested (گیت ماشینی) + Pending (تأیید بصری) | `docs/reports/PHASE3_REPORT.md` + `frontend/` (۱۵۸ تست سبز) — CI `phase3-ui` run `47752387087` = success |
 | ۴-۱۰ | Not Started | ROADMAP.md |
 
 ## وضعیت خروجی‌های تحویل اول (۱۲ آیتم بند ۶۱)
