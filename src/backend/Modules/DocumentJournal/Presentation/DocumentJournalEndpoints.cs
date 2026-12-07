@@ -131,15 +131,15 @@ public static class DocumentJournalEndpoints
         });
 
         var groups = coding.MapGroup("/groups");
-        groups.MapPost("/", async (Guid companyId, string name, CodingService svc, IPermissionChecker perms, ITenantContext ctx, CancellationToken ct) =>
+        groups.MapPost("/", async (Guid companyId, CodingNameInput req, CodingService svc, IPermissionChecker perms, ITenantContext ctx, CancellationToken ct) =>
         {
             await RequireAsync(perms, ctx, FormRegistry.CodingGroups, "Create", ct);
-            return Results.Ok(await svc.AddGroupAsync(ctx.RequireTenant(), companyId, name, ct));
+            return Results.Ok(await svc.AddGroupAsync(ctx.RequireTenant(), companyId, req.Name, ct));
         });
-        groups.MapPatch("/{id:guid}", async (Guid companyId, Guid id, string name, CodingService svc, IPermissionChecker perms, ITenantContext ctx, CancellationToken ct) =>
+        groups.MapPatch("/{id:guid}", async (Guid companyId, Guid id, CodingNameInput req, CodingService svc, IPermissionChecker perms, ITenantContext ctx, CancellationToken ct) =>
         {
             await RequireAsync(perms, ctx, FormRegistry.CodingGroups, "Edit", ct);
-            await svc.UpdateGroupAsync(ctx.RequireTenant(), companyId, id, name, ct);
+            await svc.UpdateGroupAsync(ctx.RequireTenant(), companyId, id, req.Name, ct);
             return Results.NoContent();
         });
         groups.MapDelete("/{id:guid}", async (Guid companyId, Guid id, CodingService svc, IPermissionChecker perms, ITenantContext ctx, CancellationToken ct) =>
@@ -193,10 +193,10 @@ public static class DocumentJournalEndpoints
             await RequireAsync(perms, ctx, FormRegistry.CodingMoin2, "Create", ct);
             return Results.Ok(await svc.AddMoin2Async(ctx.RequireTenant(), companyId, req.MoinCode, req.Code, req.Name, ct));
         });
-        moin2.MapPatch("/{id:guid}", async (Guid companyId, Guid id, string? code, string? name, CodingService svc, IPermissionChecker perms, ITenantContext ctx, CancellationToken ct) =>
+        moin2.MapPatch("/{id:guid}", async (Guid companyId, Guid id, CodingMoin2PatchInput req, CodingService svc, IPermissionChecker perms, ITenantContext ctx, CancellationToken ct) =>
         {
             await RequireAsync(perms, ctx, FormRegistry.CodingMoin2, "Edit", ct);
-            await svc.UpdateMoin2Async(ctx.RequireTenant(), companyId, id, code, name, ct);
+            await svc.UpdateMoin2Async(ctx.RequireTenant(), companyId, id, req.Code, req.Name, ct);
             return Results.NoContent();
         });
         moin2.MapDelete("/{id:guid}", async (Guid companyId, Guid id, CodingService svc, IPermissionChecker perms, ITenantContext ctx, CancellationToken ct) =>
@@ -212,10 +212,10 @@ public static class DocumentJournalEndpoints
             await RequireAsync(perms, ctx, FormRegistry.CodingTafsili, "Create", ct);
             return Results.Ok(await svc.AddTafsiliAsync(ctx.RequireTenant(), companyId, req.MoinCode, req.Code, req.Name, req.Kind, ct));
         });
-        tafsili.MapPatch("/{id:guid}", async (Guid companyId, Guid id, string? code, string? name, string? kind, CodingService svc, IPermissionChecker perms, ITenantContext ctx, CancellationToken ct) =>
+        tafsili.MapPatch("/{id:guid}", async (Guid companyId, Guid id, CodingTafsiliPatchInput req, CodingService svc, IPermissionChecker perms, ITenantContext ctx, CancellationToken ct) =>
         {
             await RequireAsync(perms, ctx, FormRegistry.CodingTafsili, "Edit", ct);
-            await svc.UpdateTafsiliAsync(ctx.RequireTenant(), companyId, id, code, name, kind, ct);
+            await svc.UpdateTafsiliAsync(ctx.RequireTenant(), companyId, id, req.Code, req.Name, req.Kind, ct);
             return Results.NoContent();
         });
         tafsili.MapDelete("/{id:guid}", async (Guid companyId, Guid id, CodingService svc, IPermissionChecker perms, ITenantContext ctx, CancellationToken ct) =>
@@ -251,6 +251,9 @@ public static class DocumentJournalEndpoints
     }
 }
 
+public sealed record CodingNameInput(string Name);
+public sealed record CodingMoin2PatchInput(string? Code, string? Name);
+public sealed record CodingTafsiliPatchInput(string? Code, string? Name, string? Kind);
 public sealed record CodingKlInput(string GroupId, string Code, string Name, string Nature, string Statement);
 public sealed record CodingKlPatchInput(string? Code, string? Name, string? Nature, string? Statement);
 public sealed record CodingMoinInput(string KlCode, string Code, string Name, string Nature, string Statement, string? Temp);

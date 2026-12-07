@@ -118,6 +118,7 @@ app.UseExceptionHandler(errorApp => errorApp.Run(async httpContext =>
     var (status, code, message) = feature?.Error switch
     {
         ForbiddenException f => (403, f.ErrorCode, f.Message),
+        Microsoft.AspNetCore.Http.BadHttpRequestException => (400, "ERR-400-BAD-REQUEST", "درخواست نامعتبر است — پارامترهای الزامی ارسال نشده‌اند"),
         BusinessRuleException b => (422, b.Code, b.Message),
         ConcurrencyException => (409, "ERR-409-CONCURRENCY", "رکورد توسط کاربر دیگری تغییر کرده است؛ صفحه را بازخوانی کنید"),
         NotFoundException => (404, "ERR-404-NOT-FOUND", "رکورد موردنظر یافت نشد"),
@@ -133,16 +134,30 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseSerilogRequestLogging();
+
+// سرو رابط کاربری از پوشه wwwroot کنار فایل اجرایی — بسته نصبی فاز ۴-ب (EXE ویندوزی):
+// اگر wwwroot موجود باشد، UI ساخته‌شده frontend مستقیماً از همین سرور سرو می‌شود (نصب تک‌موردی آفلاین).
+var wwwroot = Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+if (Directory.Exists(wwwroot))
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
-app.UseSerilogRequestLogging();
 
 // ---------- scope تنانت از نشست سرور — سپس endpointها (deny-by-default) ----------
 app.UseMiddleware<TenantContextMiddleware>();
 app.MapIdentityEndpoints();
 app.MapSubscriptionEndpoints();
 app.MapDocumentJournalEndpoints();
+
+// SPA fallback — مسیرهای سمت کلاینت به index.html برگردند (فقط وقتی UI کنار سرور توزیع شده)
+if (Directory.Exists(wwwroot))
+    app.MapFallbackToFile("index.html");
 
 // ---------- Migration در آغاز (قابل خاموش‌کردن برای نصب دستی — Migration نسخه‌دار بند ۵۳) ----------
 if (Environment.GetEnvironmentVariable("HESABDAR_MIGRATE_ON_START") == "1")
