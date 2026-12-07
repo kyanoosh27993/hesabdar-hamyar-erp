@@ -1,0 +1,12 @@
+<Project>
+  <!-- حسابدار همیار ERP — تنظیمات مشترک همه پروژه‌های Backend (فاز ۴-ب) -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12</LangVersion>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <SatelliteResourceLanguages>fa</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,5 @@
+
+# .NET build artifacts — فاز ۴-ب
+src/backend/**/bin/
+src/backend/**/obj/
+*.user

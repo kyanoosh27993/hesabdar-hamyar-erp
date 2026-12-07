@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
+    <PackageReference Include="xunit" Version="2.5.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="8.0.11" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Hesabdar.SharedKernel\Hesabdar.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\Modules\DocumentJournal\Application\Hesabdar.Modules.DocumentJournal.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\DocumentJournal\Domain\Hesabdar.Modules.DocumentJournal.Domain.csproj" />
+    <ProjectReference Include="..\..\Modules\IdentityAccess\Application\Hesabdar.Modules.IdentityAccess.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\IdentityAccess\Domain\Hesabdar.Modules.IdentityAccess.Domain.csproj" />
+    <ProjectReference Include="..\..\Modules\SubscriptionLicensing\Application\Hesabdar.Modules.SubscriptionLicensing.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\SubscriptionLicensing\Domain\Hesabdar.Modules.SubscriptionLicensing.Domain.csproj" />
+    <ProjectReference Include="..\..\Modules\FiscalCalendar\Application\Hesabdar.Modules.FiscalCalendar.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\FiscalCalendar\Domain\Hesabdar.Modules.FiscalCalendar.Domain.csproj" />
+    <ProjectReference Include="..\..\Modules\Currency\Application\Hesabdar.Modules.Currency.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Currency\Domain\Hesabdar.Modules.Currency.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Hesabdar.Modules.DocumentJournal.Presentation</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Application/Hesabdar.Modules.DocumentJournal.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Contracts/Hesabdar.Modules.DocumentJournal.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/Hesabdar.SharedKernel/Hesabdar.SharedKernel.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../IdentityAccess/Contracts/Hesabdar.Modules.IdentityAccess.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../SubscriptionLicensing/Contracts/Hesabdar.Modules.SubscriptionLicensing.Contracts.csproj" />
+  </ItemGroup>
+</Project>

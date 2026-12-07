@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Hesabdar.Modules.SubscriptionLicensing.Presentation</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Application/Hesabdar.Modules.SubscriptionLicensing.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Contracts/Hesabdar.Modules.SubscriptionLicensing.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/Hesabdar.SharedKernel/Hesabdar.SharedKernel.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Currency/Contracts/Hesabdar.Modules.Currency.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../FiscalCalendar/Contracts/Hesabdar.Modules.FiscalCalendar.Contracts.csproj" />
+  </ItemGroup>
+</Project>

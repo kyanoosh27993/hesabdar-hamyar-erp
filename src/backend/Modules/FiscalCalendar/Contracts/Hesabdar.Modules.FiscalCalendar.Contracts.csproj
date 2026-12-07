@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Hesabdar.Modules.FiscalCalendar.Contracts</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Domain/Hesabdar.Modules.FiscalCalendar.Domain.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Hesabdar.Modules.SubscriptionLicensing.Contracts</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Domain/Hesabdar.Modules.SubscriptionLicensing.Domain.csproj" />
+  </ItemGroup>
+</Project>

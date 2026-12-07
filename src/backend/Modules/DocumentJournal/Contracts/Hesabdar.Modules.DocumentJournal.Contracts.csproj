@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Hesabdar.Modules.DocumentJournal.Contracts</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Domain/Hesabdar.Modules.DocumentJournal.Domain.csproj" />
+  </ItemGroup>
+</Project>
