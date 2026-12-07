@@ -192,16 +192,17 @@ static async Task SeedAsync(IServiceProvider sp)
 
     if (!await identity.Users.AnyAsync(u => u.TenantId == tenant.Id && u.Username == "creator"))
     {
-        identity.Users.Add(new Hesabdar.Modules.IdentityAccess.Domain.User
+        // مرجع اشیاء تازه‌ساخته نگه داشته می‌شود — پرس‌وجوی DB پیش از SaveChanges کاربر تازه را نمی‌بیند
+        var creatorUser = new Hesabdar.Modules.IdentityAccess.Domain.User
         {
             TenantId = tenant.Id,
             Username = "creator",
             PasswordHash = PasswordHasher.Hash(password),
             DisplayName = "کاربر سازنده",
             MustChangePassword = true,
-        });
-        var creatorRole = await identity.Roles.FirstAsync(r => r.Code == "creator");
-        var creatorUser = await identity.Users.FirstAsync(u => u.Username == "creator");
+        };
+        identity.Users.Add(creatorUser);
+        var creatorRole = await identity.Roles.FirstAsync(r => r.TenantId == tenant.Id && r.Code == "creator");
         identity.UserRoles.Add(new Hesabdar.Modules.IdentityAccess.Domain.UserRole { UserId = creatorUser.Id, RoleId = creatorRole.Id, TenantId = tenant.Id });
         await identity.SaveChangesAsync();
     }
