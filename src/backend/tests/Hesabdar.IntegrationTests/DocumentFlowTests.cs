@@ -40,10 +40,8 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", Token);
     }
 
-    protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder)
-    {
-        builder.UseEnvironment("Development");
-    }
+    // تنظیم محیط از متغیرهای env بالا انجام می‌شود — ConfigureWebHost لازم نیست؛
+    // Program.cs فقط از HESABDAR_* و ASPNETCORE_ENVIRONMENT پیش‌فرض می‌خواند.
 
     public Task DisposeAsync() => Task.CompletedTask;
 }
