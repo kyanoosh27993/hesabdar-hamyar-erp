@@ -3,6 +3,23 @@
 تمام تغییرات قابل مشاهده این محصول در این فایل ثبت می‌شود.
 قالب بر پایه Keep a Changelog؛ نسخه‌گذاری SemVer.
 
+## [0.3.0] — ۱۴۰۵/۰۹/۱۷ — فاز سه: پیاده‌سازی UI/UX و Design System
+
+### Added
+- ADR-013 (پشته Frontend + بودجه عملکرد Grid)، ADR-014 (فونت آفلاین Vazirmatn — Q18)، ADR-015 (بسته سیاست‌های فاز ۳) + رجیستری مرکزی `docs/DECISIONS.md` (بند ۵۱).
+- هسته قراردادی Frontend: توکن سه‌لایه عیناً بند ۳۰ + ژنراتور CSS Variables، موتور GridQuery v1، سرویس مرکزی تقویم شمسی، ماتریس ارقام/مبلغ، داده نمونه seed-دار — `frontend/`.
+- لایه UI کامل: AppShell RTL (Topbar/Sidebar/Workspace)، Theme دوگانه با حالت کاهش، Universal Data Grid (بند ۳۵: سورت سه‌حالته، ۱۰ عملگر، مجوزمحوری ردیف، تنظیمات و فیلترهای ذخیره‌شده، Virtual Scrolling، CSV/چاپ)، ShamsiDateField، AccountPicker درختی، چهار صفحه مرجع بند ۳۸ + «مشاهده سند» (R21)، میزبان اعلان و دیالوگ‌ها با focus-trap.
+- گیت‌های ماشینی: گارد مقدار خام، گارد Shamsi-only (ADR-015)، گیت کنتراست WCAG 2.1 AA با بدترین حالت پشت شیشه، بودجه عملکرد ۵۰۰۰ ردیف ≤ ۲۵۰ms (ADR-013)، سنجه کیبورد-only، axe-core دو تم.
+- CI: `.github/workflows/phase3-ui.yml` + فونت‌های woff2/OFL در مخزن + سند SPEC پیاده‌سازی `docs/phase3/IMPLEMENTATION_SPEC.md` + گزارش پایان فاز `docs/reports/PHASE3_REPORT.md`.
+
+### Changed
+- DESIGN_SYSTEM و PHASE3_PLAN: وضعیت پیاده‌سازی گام‌های ۱۰گانه بند ۶۲ به‌روز شد (ماشینی = Tested، تأیید بصری = Pending).
+
+### Known Issues
+- همه داده‌های UI برچسب `UI-Sample-Data`؛ منطق مالی واقعی Pending تا فاز ۵ (DEC-10).
+- `textSecondary` تم روشن روی bg ≈ 4.38:1 — قاعده مصرف متن اعمال شد؛ اصلاح هگز نیازمند تأیید Q15.
+- Q01-Q07 و سایر آیتم‌های OPEN_QUESTIONS هنوز با «پیش‌فرض امن بند ۵۹» اجرا شده‌اند و پس از پاسخ صریح نهایی می‌شوند.
+
 ## [0.1.0] — ۱۴۰۵/۰۹/۱۶ — تحویل اول: بازبینی ۵۰ ایجنت + فازهای ۰ تا ۲ + برنامه فاز ۳
 
 ### Added

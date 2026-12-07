@@ -18,6 +18,8 @@
 | ۱۰ | نقشه راه اجرایی | [../ROADMAP.md](../ROADMAP.md) |
 | ۱۱ | Risk Register | [phase1/RISK_REGISTER.md](phase1/RISK_REGISTER.md) |
 | ۱۲ | فهرست سؤالات نیازمند تأیید | [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) |
+| ۱۳ | SPEC پیاده‌سازی فاز ۳ | [phase3/IMPLEMENTATION_SPEC.md](phase3/IMPLEMENTATION_SPEC.md) |
+| ۱۴ | گزارش پایان فاز ۳ | [reports/PHASE3_REPORT.md](reports/PHASE3_REPORT.md) |
 
 ## رجیستری کامل اسناد
 
@@ -40,13 +42,18 @@
 | قراردادهای API | phase2/API_CONTRACTS.md | ۲ | Implemented |
 | معماری امنیت | phase2/SECURITY_ARCHITECTURE.md | ۲ | Implemented |
 | معماری استقرار | phase2/DEPLOYMENT_ARCHITECTURE.md | ۲ | Implemented |
-| ADRها (۱۲ تصمیم) | phase2/decisions/ADR-*.md | ۲ | Implemented |
-| سند Design System | phase3/DESIGN_SYSTEM.md | ۳ (برنامه) | Implemented (سند) |
-| برنامه تفصیلی فاز ۳ | phase3/PHASE3_PLAN.md | ۳ (برنامه) | Implemented (سند) |
+| ADRها (۱۵ تصمیم) | phase2/decisions/ADR-*.md | ۲-۳ | Implemented |
+| رجیستری مرکزی تصمیمات | DECISIONS.md | ۲-۳ | Implemented (بند ۵۱) |
+| سند Design System | phase3/DESIGN_SYSTEM.md | ۳ | Implemented — پیاده‌سازی: Tested (گیت ماشینی) |
+| برنامه تفصیلی فاز ۳ | phase3/PHASE3_PLAN.md | ۳ | Implemented — گام‌های ۱۰گانه: Tested/Pending |
+| SPEC پیاده‌سازی فاز ۳ | phase3/IMPLEMENTATION_SPEC.md | ۳ | Implemented |
+| گزارش پایان فاز ۳ | reports/PHASE3_REPORT.md | ۳ | Implemented |
+| کد Frontend فاز ۳ | ../frontend/ | ۳ | Tested (۱۵۸ تست + CI) |
+| CI فاز ۳ | ../.github/workflows/phase3-ui.yml | ۳ | Implemented |
 | نقشه راه | ../ROADMAP.md | ۰-۲ | Implemented |
 | وضعیت پروژه | ../PROJECT_STATUS.md | — | زنده |
 | تصمیمات نیازمند تأیید | OPEN_QUESTIONS.md | — | زنده |
-| گزارش‌های پایان فاز | reports/phaseX.md | هر فاز | آینده |
+| گزارش‌های پایان فاز | reports/phaseX.md | هر فاز | ۳ منتشر شد |
 
 ## قواعد حاکمیت اسناد
 

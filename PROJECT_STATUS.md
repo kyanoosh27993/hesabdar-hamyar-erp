@@ -2,10 +2,10 @@
 
 | مشخصه | مقدار |
 |---|---|
-| نسخه سند | 1.0 |
-| تاریخ آخرین به‌روزرسانی | ۱۴۰۵/۰۹/۱۶ |
-| نسخه محصول | 0.1.0 |
-| وضعیت کل پروژه | فازهای ۰-۲ Implemented — در انتظار تأیید صاحب برنامه برای ورود به فاز ۳ |
+| نسخه سند | 1.2 |
+| تاریخ آخرین به‌روزرسانی | ۱۴۰۵/۰۹/۱۷ |
+| نسخه محصول | 0.3.0 |
+| وضعیت کل پروژه | فازهای ۰-۲ Implemented؛ فاز ۳ Tested (گیت ماشینی) — در انتظار تأیید بصری صفحات مرجع + پاسخ Q01-Q07 برای ورود به فاز ۴ |
 
 ## وضعیت فازها (واژگان بند ۵۸)
 
@@ -14,7 +14,7 @@
 | ۰ — امکان‌سنجی محیط | Implemented | `docs/phase0/ENVIRONMENT_ASSESSMENT.md` (آزمون‌های واقعی ثبت‌شده) |
 | ۱ — تحلیل نیازمندی‌ها | Implemented | اسناد `docs/phase1/` با شناسه‌های یکتا و معیار پذیرش |
 | ۲ — معماری و طراحی | Implemented | اسناد `docs/phase2/` + ۱۲ ADR |
-| ۳ — UI/UX | Not Started | برنامه تفصیلی در `docs/phase3/PHASE3_PLAN.md` |
+| ۳ — UI/UX و Design System | Tested (گیت ماشینی) + Pending (تأیید بصری) | `docs/reports/PHASE3_REPORT.md` + `frontend/` (۱۵۸ تست سبز، CI `phase3-ui`) |
 | ۴-۱۰ | Not Started | ROADMAP.md |
 
 ## وضعیت خروجی‌های تحویل اول (۱۲ آیتم بند ۶۱)
@@ -28,8 +28,8 @@
 | ۵ | نقشه ماژول‌ها و وابستگی‌ها | docs/phase2/MODULE_DEPENDENCIES.md | Implemented |
 | ۶ | ERD اولیه | docs/phase2/ERD.md + docs/phase2/DATABASE_DICTIONARY.md | Implemented |
 | ۷ | قراردادهای API اولیه | docs/phase2/API_CONTRACTS.md | Implemented |
-| ۸ | سند Design System | docs/phase3/DESIGN_SYSTEM.md | Implemented |
-| ۹ | برنامه طراحی چهار صفحه مرجع | docs/phase3/PHASE3_PLAN.md | Implemented |
+| ۸ | سند Design System | docs/phase3/DESIGN_SYSTEM.md | Implemented — پیاده‌سازی: Tested |
+| ۹ | برنامه طراحی چهار صفحه مرجع | docs/phase3/PHASE3_PLAN.md | Implemented — گام‌های ۱۰گانه: Tested (ماشینی) + Pending (تأیید بصری) |
 | ۱۰ | نقشه راه اجرایی | ROADMAP.md | Implemented |
 | ۱۱ | Risk Register | docs/phase1/RISK_REGISTER.md | Implemented |
 | ۱۲ | فهرست سؤالات نیازمند تأیید | docs/OPEN_QUESTIONS.md (۲۰ مورد) | Implemented |
@@ -43,5 +43,7 @@
 
 ## مشکلات شناخته‌شده فعلی
 
-- ۲۰ تصمیم در `docs/OPEN_QUESTIONS.md` در انتظار تأیید صاحب برنامه است — فاز ۳ تا پاسخ آیتم‌های Q01-Q07 آغاز نمی‌شود.
-- قوانین ۱۳-۲۲ `RULES.md` گاردهای فنی محصول قبلی (JSH/Flutter) را ارجاع می‌دهند — ERP-ize در انتظار تأیید Q01/Q17.
+- ۲۰ تصمیم در `docs/OPEN_QUESTIONS.md` — Q01-Q07 با پیش‌فرض‌های امن بند ۵۹ اجرا شدند (ADR-015) و پس از پاسخ صریح صاحب برنامه نهایی می‌شوند.
+- `textSecondary` تم روشن روی bg ≈ 4.38:1 (< 4.5) — رنگ بند ۳۰ تغییر نمی‌کند؛ قاعده مصرف متن در گیت کنتراست اعمال شد (PHASE3_REPORT بخش ۸).
+- قوانین ۱۳-۲۲ `RULES.md` گاردهای JSH را ارجاع می‌دهند — در فاز ۳ فقط اصول اعمال شد (ADR-015 سیاست ۶)؛ ERP-ize پس از تأیید Q01/Q17.
+- تأیید بصری صفحات مرجع ۱-۴ (+ مشاهده سند) در دو تم از صاحب برنامه معلّق است — تنها آیتم غیرماشینی گیت فاز ۳.
