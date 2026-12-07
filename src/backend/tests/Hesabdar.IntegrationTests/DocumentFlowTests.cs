@@ -134,7 +134,8 @@ public class DocumentFlowTests(ApiFixture fx)
             });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, badRes.StatusCode);
         var bad = await badRes.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Contains("ناتراز", bad.GetProperty("message").GetString());
+        Assert.Contains("اختلاف", bad.GetProperty("message").GetString());
+        Assert.Contains("بدهکار", bad.GetProperty("message").GetString());
 
         // ۷) گذار: تأیید → ثبت دائمی بدون مرتب‌سازی رد می‌شود (sort-required — قاعده صاحب برنامه)
         var approveRes = await fx.Client.PostAsJsonAsync($"/api/v1/documents/{docId}/status", new { target = "Approved", reason = (string?)null });
