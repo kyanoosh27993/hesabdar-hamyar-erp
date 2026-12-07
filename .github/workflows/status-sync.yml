@@ -1,0 +1,19 @@
+# حسابدار همیار ERP — گارد هم‌گامی مستندات (ADR-017 — قوانین ۲۱/۲۲ نسخه ERP)
+# با هر push به main، هم‌خوانی نسخه/وضعیت README و PROJECT_STATUS و CHANGELOG و package.json را می‌سنجد.
+name: status-sync
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Status-sync guard
+        run: python3 scripts/check_status_sync.py

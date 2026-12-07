@@ -3,6 +3,21 @@
 تمام تغییرات قابل مشاهده این محصول در این فایل ثبت می‌شود.
 قالب بر پایه Keep a Changelog؛ نسخه‌گذاری SemVer.
 
+## [0.3.1] — ۱۴۰۵/۰۹/۱۷ — ممیزی کامل مخزن (بدون تغییر کد محصول)
+
+### Added
+- ممیزی مستقل مخزن بر اساس دستور صاحب برنامه: امنیت، هم‌گامی اسناد، ERP-ize قوانین، شواهد CI، Release و درصد پیشرفت واقعی — گزارش: `docs/reports/REPO_AUDIT.md`.
+- ADR-016 (حل Q01): اصول ۲۲گانه RULES الزامی + ERP-ize گاردهای فنی به معادل C#/React/PostgreSQL — ضمیمه A در `docs/RULES.md` نسخه 2.0.
+- ADR-017 (حل Q17): الگوی هم‌گامی مستندات/انتشار این مخزن + گارد ماشینی `scripts/check_status_sync.py` و workflow جدید `.github/workflows/status-sync.yml`.
+- طراحی Workflow ریلیز آینده: `docs/release/RELEASE_WORKFLOW.md` (بدون هیچ Release ساختگی؛ تا وجود Backend تولید EXE ممکن نیست).
+
+### Changed
+- README هم‌گام با وضعیت واقعی (0.1.0 → 0.3.1؛ بلوک ERP-STATUS با گارد) — رفع ایراد ممیزی.
+- `docs/RULES.md` نسخه 2.0: قوانین ۱۳-۲۲ معادل ERP گرفتند (Flutter/Dart/JSH/inventory_moves/ESC-POS/pubspec → C#/React/TypeScript/PostgreSQL؛ اصول بدون حذف).
+- Q01 و Q17 از `docs/OPEN_QUESTIONS.md` حذف و در ADR ثبت شدند (۱۸ تصمیم باز).
+- حذف `frontend/tsconfig.tsbuildinfo` از گیت (Artifact بیلد) و افزودن `*.tsbuildinfo` به gitignore.
+- شناسه‌های CI اسناد با اجرای واقعی تطبیق داده شد: run `47752387087` و run `47752576202` هر دو success؛ گیت محلی: ۱۵۸ تست سبز در ۱۳ فایل + build سبز.
+
 ## [0.3.0] — ۱۴۰۵/۰۹/۱۷ — فاز سه: پیاده‌سازی UI/UX و Design System
 
 ### Added
