@@ -119,16 +119,17 @@ public class CodingService(
         if (nm.Length == 0) throw new BusinessRuleException("ERR-422-CODING", "نام حساب کل الزامی است");
         var group = await db.CodingGroups.FirstOrDefaultAsync(g => g.ChartVersionId == version.Id && g.Id == gid, ct)
             ?? throw new BusinessRuleException("ERR-422-CODING", "گروه مبدأ یافت نشد");
-        db.CodingKls.Add(new CodingKl
+        var kl = new CodingKl
         {
             TenantId = tenantId, CompanyId = companyId, ChartVersionId = version.Id, GroupId = gid,
             Code = code, Name = nm, Nature = ParseNature(nature), Statement = statement,
-        });
+        };
+        db.CodingKls.Add(kl);
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(new AuditEventWrite(tenantId, ctx.UserId, ctx.RemoteIp, FormKl, "coding.kl.create",
             "coding_kl", code, null, new { code, name = nm, nature, statement }, ctx.TraceId, null,
             $"حساب کل «{nm}» با کد {Digits.ToPersianDigits(code)} در گروه «{group.Name}» اضافه شد"), ct);
-        return new KlDto(Guid.Empty, gid, code, nm, nature, statement, 1);
+        return new KlDto(kl.Id, gid, code, nm, nature, statement, kl.RowVersion);
     }
 
     public async Task UpdateKlAsync(Guid tenantId, Guid companyId, Guid id, string? code, string? name, string? nature, string? statement, CancellationToken ct)
@@ -182,16 +183,17 @@ public class CodingService(
         var kl = await db.CodingKls.FirstOrDefaultAsync(k => k.ChartVersionId == version.Id && k.Code == klCode, ct)
             ?? throw new BusinessRuleException("ERR-422-CODING", "حساب کل مبدأ یافت نشد");
         var tempKind = ParseTemp(temp);
-        db.CodingMoins.Add(new CodingMoin
+        var moin = new CodingMoin
         {
             TenantId = tenantId, CompanyId = companyId, ChartVersionId = version.Id, KlId = kl.Id,
             Code = code, Name = nm, Nature = ParseNature(nature), Statement = statement, Temp = tempKind,
-        });
+        };
+        db.CodingMoins.Add(moin);
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(new AuditEventWrite(tenantId, ctx.UserId, ctx.RemoteIp, FormMoin, "coding.moin.create",
             "coding_moin", code, null, new { code, name = nm, nature, statement, temp }, ctx.TraceId, null,
             $"حساب معین «{nm}» با کد {Digits.ToPersianDigits(code)} (مستقل از کد کل) اضافه شد"), ct);
-        return new MoinDto(Guid.Empty, kl.Id, kl.Code, code, nm, nature, statement, temp, 1);
+        return new MoinDto(moin.Id, kl.Id, kl.Code, code, nm, nature, statement, temp, moin.RowVersion);
     }
 
     public async Task UpdateMoinAsync(Guid tenantId, Guid companyId, Guid id, string? code, string? name, string? nature, string? statement, string? temp, CancellationToken ct)
@@ -246,16 +248,17 @@ public class CodingService(
         if (nm.Length == 0) throw new BusinessRuleException("ERR-422-CODING", "نام حساب معین ۲ الزامی است");
         var moin = await db.CodingMoins.FirstOrDefaultAsync(m => m.ChartVersionId == version.Id && m.Code == moinCode, ct)
             ?? throw new BusinessRuleException("ERR-422-CODING", "حساب معین مبدأ یافت نشد");
-        db.CodingMoin2s.Add(new CodingMoin2
+        var moin2 = new CodingMoin2
         {
             TenantId = tenantId, CompanyId = companyId, ChartVersionId = version.Id, MoinId = moin.Id,
             Code = code, Name = nm,
-        });
+        };
+        db.CodingMoin2s.Add(moin2);
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(new AuditEventWrite(tenantId, ctx.UserId, ctx.RemoteIp, FormMoin2, "coding.moin2.create",
             "coding_moin2", code, null, new { code, name = nm }, ctx.TraceId, null,
             $"حساب معین ۲ «{nm}» با کد {Digits.ToPersianDigits(code)} اضافه شد"), ct);
-        return new Moin2Dto(Guid.Empty, moin.Id, moin.Code, code, nm, 1);
+        return new Moin2Dto(moin2.Id, moin.Id, moin.Code, code, nm, moin2.RowVersion);
     }
 
     public async Task UpdateMoin2Async(Guid tenantId, Guid companyId, Guid id, string? code, string? name, CancellationToken ct)
@@ -304,16 +307,17 @@ public class CodingService(
         if (nm.Length == 0) throw new BusinessRuleException("ERR-422-CODING", "نام حساب تفصیلی الزامی است");
         var moin = await db.CodingMoins.FirstOrDefaultAsync(m => m.ChartVersionId == version.Id && m.Code == moinCode, ct)
             ?? throw new BusinessRuleException("ERR-422-CODING", "حساب معین مبدأ یافت نشد");
-        db.CodingTafsilis.Add(new CodingTafsili
+        var tafsili = new CodingTafsili
         {
             TenantId = tenantId, CompanyId = companyId, ChartVersionId = version.Id, MoinId = moin.Id,
             Code = code, Name = nm, Kind = ParseTafsiliKind(kind),
-        });
+        };
+        db.CodingTafsilis.Add(tafsili);
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(new AuditEventWrite(tenantId, ctx.UserId, ctx.RemoteIp, FormTafsili, "coding.tafsili.create",
             "coding_tafsili", code, null, new { code, name = nm, kind }, ctx.TraceId, null,
             $"حساب تفصیلی «{nm}» با کد {Digits.ToPersianDigits(code)} اضافه شد"), ct);
-        return new TafsiliDto(Guid.Empty, moin.Id, moin.Code, code, nm, kind, 1);
+        return new TafsiliDto(tafsili.Id, moin.Id, moin.Code, code, nm, kind, tafsili.RowVersion);
     }
 
     public async Task UpdateTafsiliAsync(Guid tenantId, Guid companyId, Guid id, string? code, string? name, string? kind, CancellationToken ct)
