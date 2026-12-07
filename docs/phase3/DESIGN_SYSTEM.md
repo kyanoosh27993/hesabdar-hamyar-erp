@@ -7,7 +7,7 @@
 | فاز | ۳ — طراحی UI/UX و Design System (بند ۴۹) — برنامه |
 | نسخه | 1.0 |
 | تاریخ | ۱۴۰۵/۰۹/۱۶ |
-| وضعیت | Implemented (سند) — پیاده‌سازی فاز ۳: Tested (گیت‌های ماشینی سبز + CI `phase3-ui`)؛ تأیید بصری صفحات مرجع: Pending صاحب برنامه — شاهد: [reports/PHASE3_REPORT.md](../reports/PHASE3_REPORT.md) |
+| وضعیت | Implemented (سند) — پیاده‌سازی فاز ۳: Tested (گیت‌های ماشینی سبز + CI `phase3-ui`)؛ تأیید بصری صفحات مرجع: تأییدشده صاحب برنامه ۱۴۰۵/۰۹/۱۷ — شاهد: [reports/PHASE3_REPORT.md](../reports/PHASE3_REPORT.md) |
 | مرجع‌های الزام | پرامپت مادر بندهای ۲۸-۳۸، ۴۷-۴۸، ۴۹، ۶۱، ۶۲ + [docs/RULES.md](../RULES.md) (قوانین ۱، ۲، ۲۰) + [docs/review/AGENT_REVIEW_50.md](../review/AGENT_REVIEW_50.md) (R21-R25، توافق ۹ و ۱۲، تعارض ۸، DEC-07 و DEC-09) + [docs/OPEN_QUESTIONS.md](../OPEN_QUESTIONS.md) (Q13، Q15، Q18، Q20) |
 | سند مکمل | [phase3/PHASE3_PLAN.md](PHASE3_PLAN.md) — برنامه تفصیلی اجرا، ترتیب ۱۰گانه بند ۶۲ و تست‌های پذیرش |
 

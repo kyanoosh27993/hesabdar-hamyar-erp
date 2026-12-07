@@ -2,11 +2,11 @@
 
 | مشخصه | مقدار |
 |---|---|
-| نسخه سند | 1.7 |
-| تاریخ آخرین به‌روزرسانی | ۱۴۰۵/۰۹/۱۶ |
-| نسخه محصول | 0.5.1 |
-| آخرین Commit و شاهد CI | کامیت اصلاح workflow ریلیز `3829801` — شاهدان موفق: `phase3-ui` run `47832876982` (۱۹۰ تست سبز) و `status-sync` run `47832877010` و `release-source` run `47832877024` = success — **ریلیز خودکار v0.5.1 ساخته شد** (Release با بسته `hesabdar-erp-source-v0.5.1.zip`، ۸٬۷۰۵٬۶۷۹ بایت؛ دانلود عمومی بدون توکن راستی‌آزمایی شد)؛ شاهدان پیشین: کامیت ریلیز خودکار `dee90da` — `phase3-ui` run `47832365306` و `status-sync` run `47832365205` = success (اجرای اول release-source در سطح startup قرمز شد — کلید نامعتبر administration؛ در کامیت بعدی اصلاح شد)؛ کامیت بازطراحی نمایشی تم‌ها (ADR-021) `59c2716` — `phase3-ui` run `47824063710` و `status-sync` run `47824063690` = success |
-| وضعیت کل پروژه | فازهای ۰-۲ Implemented؛ فاز ۳ Tested + فاز ۳.۵ Implemented؛ فاز ۴-الف (کدینگ یونیک چهارسطحی — ADR-020 + بازطراحی نمایشی تم‌ها و کلیدهای سطر — ADR-021) Implemented با گیت ماشینی سبز (۱۹۰ تست + سه گارد + build) — بسته تأیید بصری در `docs/phase4/screenshots/` (۱۹ تصویر) منتشر شد و منتظر مرور صاحب برنامه است؛ **ریلیز سورس کامل اکنون ماشینی است** (workflow `release-source` — هر گام با نسخه جدید، خودکار Release با ZIP منتشر می‌کند؛ v0.5.1 منتشر شد: [صفحه ریلیز](https://github.com/kyanoosh27993/hesabdar-hamyar-erp/releases/latest)) |
+| نسخه سند | 1.8 |
+| تاریخ آخرین به‌روزرسانی | ۱۴۰۵/۰۹/۱۷ |
+| نسخه محصول | 0.6.0 |
+| آخرین Commit و شاهد CI | کامیت‌های فاز ۴-ب — `8e4cf2e` بازسازی کامل Backend (اسکلت ماژولار ۵ ماژول + SharedKernel، کامپایل محلی صفر خطا/صفر هشدار)، `1797cd2` Migration نسخه‌دار ۵ Context + سیاست RLS tenant_isolation + pg_trgm، `942c02a` تست‌های واحد ۵۵/۵۵ سبز محلی + Integration با PostgreSQL ۱۶ در CI + workflow `ci-backend` + Dockerfile — شاهد CI این نسخه پس از push در جدول گزارش پایانی ثبت می‌شود |
+| وضعیت کل پروژه | فازهای ۰-۲ Implemented؛ فاز ۳ Tested + فاز ۳.۵ Implemented؛ فاز ۴-الف (کدینگ یونیک چهارسطحی — ADR-020 + بازطراحی نمایشی تم‌ها و کلیدهای سطر — ADR-021) Implemented با گیت ماشینی سبز (۱۹۰ تست + سه گارد + build) — تأیید بصری همه فازهای قبلی با دستور کتبی صاحب برنامه ۱۴۰۵/۰۹/۱۷ («فازهای قبلی همه دیده شده و تایید میشود»)؛ **فاز ۴-ب (Backend و endpointهای واقعی) In Progress** — مبنای کامل سبز: کامپایل/Migration/RLS/تست/CI/Dockerfile + Q03 نهایی ([ADR-022](docs/phase2/decisions/ADR-022.md)) + لایسنس ماژولی تجاری ([ADR-023](docs/phase2/decisions/ADR-023.md))؛ **ریلیز سورس کامل ماشینی است** (workflow `release-source`) |
 
 ## وضعیت فازها (واژگان بند ۵۸)
 
@@ -15,9 +15,9 @@
 | ۰ — امکان‌سنجی محیط | Implemented | `docs/phase0/ENVIRONMENT_ASSESSMENT.md` (آزمون‌های واقعی ثبت‌شده) |
 | ۱ — تحلیل نیازمندی‌ها | Implemented | اسناد `docs/phase1/` با شناسه‌های یکتا و معیار پذیرش |
 | ۲ — معماری و طراحی | Implemented | اسناد `docs/phase2/` + ۱۲ ADR |
-| ۳ — UI/UX و Design System | Tested (گیت ماشینی) + Pending (تأیید بصری) | `docs/reports/PHASE3_REPORT.md` + `frontend/` (۱۵۸ تست سبز؛ گیت کامل پس از اصلاح F-12: exit 0) — CI `phase3-ui` run `47752387087` و run `47752576202` = success؛ بسته تأیید بصری: `docs/phase3/VISUAL_CONFIRMATION.md` (۱۰ تصویر دو تم) |
-| ۴-الف — کدینگ یونیک چهارسطحی + بازطراحی نمایشی تم‌ها | Implemented (گیت ماشینی سبز) + Pending (تأیید بصری صاحب برنامه) | [ADR-020](docs/phase2/decisions/ADR-020.md) + [ADR-021](docs/phase2/decisions/ADR-021.md) + `docs/phase4/PHASE4_PLAN.md` + ماژول `frontend/src/lib/coding/coding.ts` + صفحات `frontend/src/pages/CodingPages.tsx` + آزمون `frontend/src/test/domain/coding.test.ts` — گیت کامل: ۱۹۰ تست + سه گارد + build (exit 0)؛ قرارداد endpoint: بخش ۷.۶ API_CONTRACTS؛ بسته تصاویر دو تم: `docs/phase4/screenshots/` (۱۹ تصویر شامل فهرست اسناد با کلیدهای رنگی و داشبورد تم پویا) |
-| ۴-ب به بعد — Backend و endpointهای واقعی | Not Started | ROADMAP.md + بخش ۷.۶ API_CONTRACTS |
+| ۳ — UI/UX و Design System | Tested (گیت ماشینی) + تأییدشده (دستور صاحب برنامه ۱۴۰۵/۰۹/۱۷: «فازهای قبلی همه دیده شده و تایید میشود») | `docs/reports/PHASE3_REPORT.md` + `frontend/` (۱۵۸ تست سبز؛ گیت کامل پس از اصلاح F-12: exit 0) — CI `phase3-ui` run `47752387087` و run `47752576202` = success؛ بسته تأیید بصری: `docs/phase3/VISUAL_CONFIRMATION.md` (۱۰ تصویر دو تم) |
+| ۴-الف — کدینگ یونیک چهارسطحی + بازطراحی نمایشی تم‌ها | Implemented (گیت ماشینی سبز) + تأییدشده (دستور صاحب برنامه ۱۴۰۵/۰۹/۱۷: «فازهای قبلی همه دیده شده و تایید میشود») | [ADR-020](docs/phase2/decisions/ADR-020.md) + [ADR-021](docs/phase2/decisions/ADR-021.md) + `docs/phase4/PHASE4_PLAN.md` + ماژول `frontend/src/lib/coding/coding.ts` + صفحات `frontend/src/pages/CodingPages.tsx` + آزمون `frontend/src/test/domain/coding.test.ts` — گیت کامل: ۱۹۰ تست + سه گارد + build (exit 0)؛ قرارداد endpoint: بخش ۷.۶ API_CONTRACTS؛ بسته تصاویر دو تم: `docs/phase4/screenshots/` (۱۹ تصویر شامل فهرست اسناد با کلیدهای رنگی و داشبورد تم پویا) |
+| ۴-ب به بعد — Backend و endpointهای واقعی | In Progress — مبنای ۴-ب کامل سبز | کامیت‌های فاز ۴-ب (`8e4cf2e` بازسازی Backend + `1797cd2` Migration+RLS + `942c02a` تست‌ها/CI/Dockerfile): اسکلت ماژولار ۵ ماژول + SharedKernel (کامپایل صفر خطا/صفر هشدار)، Migration نسخه‌دار ۵ Context + سیاست RLS tenant_isolation + pg_trgm، ۵۵/۵۵ تست واحد محلی سبز، workflow `ci-backend` (build+unit+postgres:16+migrate+نقش غیرمالک+Integration+docker)، Dockerfile چندمرحله‌ای؛ [ADR-022](docs/phase2/decisions/ADR-022.md) واحد پول (Q03 نهایی) و [ADR-023](docs/phase2/decisions/ADR-023.md) لایسنس ماژولی تجاری با گیت چندشرکتی پیاده شد — ادامه: آداپتور API فرانت‌اند بدون تغییر UI |
 
 ## وضعیت خروجی‌های تحویل اول (۱۲ آیتم بند ۶۱)
 
@@ -31,7 +31,7 @@
 | ۶ | ERD اولیه | docs/phase2/ERD.md + docs/phase2/DATABASE_DICTIONARY.md | Implemented |
 | ۷ | قراردادهای API اولیه | docs/phase2/API_CONTRACTS.md | Implemented |
 | ۸ | سند Design System | docs/phase3/DESIGN_SYSTEM.md | Implemented — پیاده‌سازی: Tested |
-| ۹ | برنامه طراحی چهار صفحه مرجع | docs/phase3/PHASE3_PLAN.md | Implemented — گام‌های ۱۰گانه: Tested (ماشینی) + Pending (تأیید بصری) |
+| ۹ | برنامه طراحی چهار صفحه مرجع | docs/phase3/PHASE3_PLAN.md | Implemented — گام‌های ۱۰گانه: Tested (ماشینی) + تأییدشده (دستور صاحب برنامه ۱۴۰۵/۰۹/۱۷: «فازهای قبلی همه دیده شده و تایید میشود») |
 | ۱۰ | نقشه راه اجرایی | ROADMAP.md | Implemented |
 | ۱۱ | Risk Register | docs/phase1/RISK_REGISTER.md | Implemented |
 | ۱۲ | فهرست سؤالات نیازمند تأیید | docs/OPEN_QUESTIONS.md (۲۰ مورد) | Implemented |

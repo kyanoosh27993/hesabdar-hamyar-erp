@@ -53,7 +53,7 @@
 | گزارش پایان فاز ۳ | reports/PHASE3_REPORT.md | ۳ | Implemented |
 | گزارش ممیزی مخزن (دستور ممیزی ۱۴۰۵/۰۹/۱۷) | reports/REPO_AUDIT.md | ممیزی | Implemented |
 | بسته تأیید بصری فاز ۳/۳.۵ (تصاویر دو تم + چک‌لیست مرور) | phase3/VISUAL_CONFIRMATION.md | ۳-۳.۵ | Implemented — تأیید نهایی: Pending صاحب برنامه |
-| پلان فاز ۳.۵ — نگاشت دستورهای صاحب برنامه | phase3/PHASE35_OWNER_REVISION_PLAN.md | ۳.۵ | Implemented (گیت ماشینی) + Pending (تأیید بصری) |
+| پلان فاز ۳.۵ — نگاشت دستورهای صاحب برنامه | phase3/PHASE35_OWNER_REVISION_PLAN.md | ۳.۵ | Implemented (گیت ماشینی) + تأییدشده (صاحب برنامه ۱۴۰۵/۰۹/۱۷) |
 | ADR-018 (لایه دامنه + لاگ/بازگردانی) و ADR-019 (هشدارها/ماهیت/پیش‌نمایش مرتب‌سازی/قانون ۲۳) | phase2/decisions/ADR-018.md + phase2/decisions/ADR-019.md | ۳.۵ | Implemented |
 | پلان فاز ۴-الف — کدینگ یونیک چهارسطحی (دستور صاحب برنامه + اصلاحیه ۶ رقم مستقل) | phase4/PHASE4_PLAN.md | ۴-الف | Implemented (گیت ماشینی سبز) |
 | بسته تأیید بصری صفحات کدینگ (دو تم) | phase4/screenshots/ | ۴-الف | Implemented — تأیید نهایی: Pending صاحب برنامه |
