@@ -1,0 +1,88 @@
+# حسابدار همیار ERP — ریلیز خودکار بسته سورس کامل (release-source)
+# دستور صاحب برنامه: «سورس کامل پروژه … براساس آخرین اصلاحات به‌صورت زیپ‌شده در گیت‌هاب بگذار»
+# + پیوست REPO_AUDIT: «در پایان هر گام آینده آرشیو نسخه‌دار جدید از همان الگو منتشر می‌شود»
+# منطق: با هر push به main، اگر تگ نسخه جاری (frontend/package.json) هنوز وجود ندارد،
+#   تگ ساخته می‌شود، ZIP سورس کامل از git archive ساخته و اسکن توکن می‌شود و
+#   GitHub Release با یادداشت‌های اتوکشیده از CHANGELOG منتشر می‌گردد؛
+#   اگر تگ از قبل منتشر شده باشد، هیچ چیز بازنویسی نمی‌شود (جابجایی/حذف تگ ممنوع — قانون).
+# این workflow قاعده ریلیز را ماشینی می‌کند تا هرگز فراموش نشود (ADR-017 الگوی گارد).
+name: release-source
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  administration: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (full history for tags)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine current version and previous tag
+        id: ver
+        run: |
+          VERSION=$(python3 -c "import json;print(json.load(open('frontend/package.json'))['version'])")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+          PREV=$(git tag --list 'v*' --sort=-v:refname | head -1)
+          echo "prev_tag=${PREV:-none}" >> "$GITHUB_OUTPUT"
+          echo "نسخه جاری: $VERSION | تگ قبلی: ${PREV:-none} | تگ موجود: $(git rev-parse -q --verify refs/tags/v$VERSION >/dev/null && echo yes || echo no)"
+
+      - name: Skip — this version is already released
+        if: steps.ver.outputs.exists == 'true'
+        run: echo "تگ v${{ steps.ver.outputs.version }} از قبل منتشر شده است؛ ریلیز تکراری ساخته نمی‌شود."
+
+      - name: Create version tag (from green pushed commit)
+        if: steps.ver.outputs.exists == 'false'
+        run: |
+          git config user.name "hesabdar-release-bot"
+          git config user.email "actions@github.com"
+          git tag -a "v${{ steps.ver.outputs.version }}" -m "Release v${{ steps.ver.outputs.version }} — بسته کامل سورس"
+          git push origin "v${{ steps.ver.outputs.version }}"
+
+      - name: Build source ZIP (git archive)
+        if: steps.ver.outputs.exists == 'false'
+        run: bash scripts/make_source_zip.sh "v${{ steps.ver.outputs.version }}" "hesabdar-erp-source-v${{ steps.ver.outputs.version }}.zip"
+
+      - name: Token scan on ZIP contents (release gate)
+        if: steps.ver.outputs.exists == 'false'
+        run: python3 scripts/scan_source_tokens.py "hesabdar-erp-source-v${{ steps.ver.outputs.version }}.zip"
+
+      - name: Build release notes from CHANGELOG
+        if: steps.ver.outputs.exists == 'false'
+        run: |
+          python3 scripts/build_release_notes.py "${{ steps.ver.outputs.version }}" "${{ steps.ver.outputs.prev_tag }}" > release-notes.md
+          echo "--- یادداشت ریلیز ---"
+          cat release-notes.md
+
+      - name: Publish GitHub Release with source ZIP
+        if: steps.ver.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.ver.outputs.version }}" \
+            --title "بسته کامل سورس پروژه — v${{ steps.ver.outputs.version }}" \
+            --notes-file release-notes.md \
+            "hesabdar-erp-source-v${{ steps.ver.outputs.version }}.zip"
+
+      - name: Sync repository About with current version
+        if: steps.ver.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X PATCH "repos/${{ github.repository }}" \
+            -f description="حسابدار همیار ERP — نرم‌افزار حسابداری فارسی RTL | نسخه جاری: v${{ steps.ver.outputs.version }} | آخرین ریلیز سورس کامل: releases/latest" \
+            >/dev/null && echo "✓ توضیح مخزن (About) هم‌گام شد." \
+            || echo "! به‌روزرسانی About ناموفق — مجوز administration نداشت؛ ریلیز همچنان کامل است."
