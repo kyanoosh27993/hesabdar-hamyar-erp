@@ -500,7 +500,10 @@ public class DocumentService(
             if (r.Debit < 0 || r.Credit < 0 || (r.Debit > 0 && r.Credit > 0))
                 throw new BusinessRuleException("ERR-422-VAL-LINES",
                     $"ردیف {Digits.ToPersianDigits(r.RowNo.ToString())}: مبلغ هر ردیف فقط در یک سمت و غیرمنفی است");
-            result.Add(await coding.ResolveAccountAsync(tenantId, companyId, r.AccountId, r.TafsilName, r.CostCenter, r.Project, ct));
+            var line = await coding.ResolveAccountAsync(tenantId, companyId, r.AccountId, r.TafsilName, r.CostCenter, r.Project, ct);
+            line.Debit = r.Debit;   // مبلغ ورودی کاربر — resolve حساب فقط هویت حساب را برمی‌گرداند
+            line.Credit = r.Credit;
+            result.Add(line);
         }
         return result;
     }
