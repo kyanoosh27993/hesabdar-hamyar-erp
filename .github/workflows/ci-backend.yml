@@ -68,7 +68,7 @@ jobs:
       - name: Integration tests (app role + RLS)
         env:
           HESABDAR_IT_CONN: Host=localhost;Database=hesabdar;Username=hesabdar_app;Password=app-password
-        run: dotnet test src/backend/tests/Hesabdar.IntegrationTests/Hesabdar.IntegrationTests.csproj --nologo -v q
+        run: dotnet test src/backend/tests/Hesabdar.IntegrationTests/Hesabdar.IntegrationTests.csproj --nologo --logger "console;verbosity=detailed"
 
       - name: Upload test results
         if: always()
