@@ -5,7 +5,7 @@
 | نسخه سند | 1.3 |
 | تاریخ آخرین به‌روزرسانی | ۱۴۰۵/۰۹/۱۷ |
 | نسخه محصول | 0.3.1 |
-| آخرین Commit و شاهد CI | commit بسته تأیید بصری و اصلاح F-12 `f854535` — شاهدان موفق: `phase3-ui` run `47769165378` = success (۱۵۸ تست در CI با اصلاح F-12) و `status-sync` run `47769165400` = success (sha f854535)؛ شاهدان پیشین: `phase3-ui` run `47759759589` (sha 7ffa276)، run `47752387087` (sha 36e852e)، run `47752576202` (sha ffe010e)، run `47758252399` (sha 1488d6d) و `status-sync` run `47759759590` (sha 7ffa276)، run `47758252325` (sha 1488d6d) = success |
+| آخرین Commit و شاهد CI | commit ضمیمه اصلی صاحب برنامه `d7fd3fb` — شاهدان موفق: `phase3-ui` run `47771087737` = success و `status-sync` run `47771087672` = success (sha d7fd3fb)؛ شاهدان پیشین: commit بسته تأیید بصری و اصلاح F-12 `f854535` — `phase3-ui` run `47769165378` = success (۱۵۸ تست در CI با اصلاح F-12) و `status-sync` run `47769165400` = success؛ `phase3-ui` run `47759759589` (sha 7ffa276)، run `47752387087` (sha 36e852e)، run `47752576202` (sha ffe010e)، run `47758252399` (sha 1488d6d) و `status-sync` run `47759759590` (sha 7ffa276)، run `47758252325` (sha 1488d6d) = success |
 | وضعیت کل پروژه | فازهای ۰-۲ Implemented؛ فاز ۳ Tested (گیت ماشینی) — بسته تأیید بصری دو تم آماده شد (`docs/phase3/VISUAL_CONFIRMATION.md`) و منتظر مرور صاحب برنامه است + پاسخ Q02-Q07 برای ورود به فاز ۴ |
 
 ## وضعیت فازها (واژگان بند ۵۸)
