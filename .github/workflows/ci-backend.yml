@@ -16,6 +16,10 @@ on:
       - 'src/backend/**'
   workflow_dispatch:
 
+concurrency:
+  group: ci-backend
+  cancel-in-progress: false
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -39,17 +43,20 @@ jobs:
       # ---------- PostgreSQL برای تست یکپارچه ----------
       - name: Start PostgreSQL 16
         run: |
-          sudo docker run -d --name pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=hesabdar -p 5432:5432 postgres:16
+          sudo docker rm -f pg-${{ github.run_id }} 2>/dev/null || true
+          sudo docker run -d --name pg-${{ github.run_id }} -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=hesabdar -p 5432:5432 postgres:16
           for i in $(seq 1 30); do
-            sudo docker exec pg pg_isready -U postgres && break
+            sudo docker exec pg-${{ github.run_id }} pg_isready -U postgres && break
             sleep 1
           done
 
       - name: Prepare app role (non-owner — RLS enforcement)
+        env:
+          PG: pg-${{ github.run_id }}
         run: |
-          sudo docker exec pg psql -U postgres -d hesabdar -c "CREATE ROLE hesabdar_app LOGIN PASSWORD 'app-password';"
-          sudo docker exec pg psql -U postgres -d hesabdar -c "GRANT CONNECT ON DATABASE hesabdar TO hesabdar_app;"
-          sudo docker exec pg psql -U postgres -d hesabdar -c "GRANT USAGE, CREATE ON SCHEMA public TO hesabdar_app;"
+          sudo docker exec pg-${{ github.run_id }} psql -U postgres -d hesabdar -c "CREATE ROLE hesabdar_app LOGIN PASSWORD 'app-password';"
+          sudo docker exec pg-${{ github.run_id }} psql -U postgres -d hesabdar -c "GRANT CONNECT ON DATABASE hesabdar TO hesabdar_app;"
+          sudo docker exec pg-${{ github.run_id }} psql -U postgres -d hesabdar -c "GRANT USAGE, CREATE ON SCHEMA public TO hesabdar_app;"
 
       - name: Migrate as owner + grant to app role
         run: |
@@ -61,10 +68,10 @@ jobs:
           dotnet ef database update --context Hesabdar.Modules.FiscalCalendar.Infrastructure.FiscalCalendarDbContext --startup-project src/backend/src/Hesabdar.Api.Host --project src/backend/Modules/FiscalCalendar/Infrastructure --no-build
           dotnet ef database update --context Hesabdar.Modules.Currency.Infrastructure.CurrencyDbContext --startup-project src/backend/src/Hesabdar.Api.Host --project src/backend/Modules/Currency/Infrastructure --no-build
           dotnet ef database update --context Hesabdar.Modules.DocumentJournal.Infrastructure.LedgerDbContext --startup-project src/backend/src/Hesabdar.Api.Host --project src/backend/Modules/DocumentJournal/Infrastructure --no-build
-          sudo docker exec pg psql -U postgres -d hesabdar -c "GRANT USAGE ON SCHEMA identity, subscription, fiscal_calendar, currency, ledger, public TO hesabdar_app;"
-          sudo docker exec pg psql -U postgres -d hesabdar -c "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA identity, subscription, fiscal_calendar, currency, ledger TO hesabdar_app;"
-          sudo docker exec pg psql -U postgres -d hesabdar -c "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO hesabdar_app;"
-          sudo docker exec pg psql -U postgres -d hesabdar -c "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA identity TO hesabdar_app;"
+          sudo docker exec pg-${{ github.run_id }} psql -U postgres -d hesabdar -c "GRANT USAGE ON SCHEMA identity, subscription, fiscal_calendar, currency, ledger, public TO hesabdar_app;"
+          sudo docker exec pg-${{ github.run_id }} psql -U postgres -d hesabdar -c "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA identity, subscription, fiscal_calendar, currency, ledger TO hesabdar_app;"
+          sudo docker exec pg-${{ github.run_id }} psql -U postgres -d hesabdar -c "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO hesabdar_app;"
+          sudo docker exec pg-${{ github.run_id }} psql -U postgres -d hesabdar -c "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA identity TO hesabdar_app;"
 
       - name: Integration tests (app role + RLS)
         env:
