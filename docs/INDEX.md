@@ -1,0 +1,57 @@
+# INDEX — رجیستری اسناد حسابدار همیار ERP
+
+مرجع فهرست‌دهی و ردیابی همه اسناد پروژه. هر سند جدید باید در همین جدول ثبت شود.
+
+## ماتریس ردیابی تحویل اول (بند ۶۱)
+
+| # | خروجی الزامی بند ۶۱ | سند تحویلی |
+|---|---|---|
+| ۱ | گزارش امکان‌سنجی محیط | [phase0/ENVIRONMENT_ASSESSMENT.md](phase0/ENVIRONMENT_ASSESSMENT.md) |
+| ۲ | گزارش تحلیل نیازمندی‌ها | [phase1/BUSINESS_REQUIREMENTS.md](phase1/BUSINESS_REQUIREMENTS.md) · [phase1/FUNCTIONAL_REQUIREMENTS.md](phase1/FUNCTIONAL_REQUIREMENTS.md) · [phase1/NON_FUNCTIONAL_REQUIREMENTS.md](phase1/NON_FUNCTIONAL_REQUIREMENTS.md) |
+| ۳ | گزارش بررسی قوانین و الزامات ایران | [phase1/LEGAL_TAX_REQUIREMENTS.md](phase1/LEGAL_TAX_REQUIREMENTS.md) |
+| ۴ | سند معماری کلان | [phase2/ARCHITECTURE.md](phase2/ARCHITECTURE.md) |
+| ۵ | نقشه ماژول‌ها و وابستگی‌ها | [phase2/MODULE_DEPENDENCIES.md](phase2/MODULE_DEPENDENCIES.md) |
+| ۶ | ERD اولیه | [phase2/ERD.md](phase2/ERD.md) · [phase2/DATABASE_DICTIONARY.md](phase2/DATABASE_DICTIONARY.md) |
+| ۷ | قراردادهای API اولیه | [phase2/API_CONTRACTS.md](phase2/API_CONTRACTS.md) |
+| ۸ | سند Design System | [phase3/DESIGN_SYSTEM.md](phase3/DESIGN_SYSTEM.md) |
+| ۹ | برنامه طراحی چهار صفحه مرجع | [phase3/PHASE3_PLAN.md](phase3/PHASE3_PLAN.md) |
+| ۱۰ | نقشه راه اجرایی | [../ROADMAP.md](../ROADMAP.md) |
+| ۱۱ | Risk Register | [phase1/RISK_REGISTER.md](phase1/RISK_REGISTER.md) |
+| ۱۲ | فهرست سؤالات نیازمند تأیید | [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) |
+
+## رجیستری کامل اسناد
+
+| سند | مسیر | خروجی فاز | وضعیت |
+|---|---|---|---|
+| قوانین همیشگی پروژه | RULES.md | — | الزامی |
+| بازبینی ۵۰ ایجنت (تجمیع) | review/AGENT_REVIEW_50.md | ۰-۲ | Implemented |
+| امکان‌سنجی محیط | phase0/ENVIRONMENT_ASSESSMENT.md | ۰ | Implemented |
+| نیازمندی‌های کسب‌وکار | phase1/BUSINESS_REQUIREMENTS.md | ۱ | Implemented |
+| نیازمندی‌های عملیاتی | phase1/FUNCTIONAL_REQUIREMENTS.md | ۱ | Implemented |
+| نیازمندی‌های غیرعملیاتی | phase1/NON_FUNCTIONAL_REQUIREMENTS.md | ۱ | Implemented |
+| الزامات قانونی و مالیاتی ایران | phase1/LEGAL_TAX_REQUIREMENTS.md | ۱ | Implemented |
+| Risk Register | phase1/RISK_REGISTER.md | ۱ | Implemented |
+| واژه‌نامه | phase1/GLOSSARY.md | ۱ | Implemented |
+| کاتالوگ Use Case | phase1/USE_CASE_CATALOG.md | ۱ | Implemented |
+| سند معماری | phase2/ARCHITECTURE.md | ۲ | Implemented |
+| نقشه ماژول‌ها و مالکیت داده | phase2/MODULE_DEPENDENCIES.md | ۲ | Implemented |
+| ERD اولیه | phase2/ERD.md | ۲ | Implemented |
+| دیکشنری پایگاه داده | phase2/DATABASE_DICTIONARY.md | ۲ | Implemented |
+| قراردادهای API | phase2/API_CONTRACTS.md | ۲ | Implemented |
+| معماری امنیت | phase2/SECURITY_ARCHITECTURE.md | ۲ | Implemented |
+| معماری استقرار | phase2/DEPLOYMENT_ARCHITECTURE.md | ۲ | Implemented |
+| ADRها (۱۲ تصمیم) | phase2/decisions/ADR-*.md | ۲ | Implemented |
+| سند Design System | phase3/DESIGN_SYSTEM.md | ۳ (برنامه) | Implemented (سند) |
+| برنامه تفصیلی فاز ۳ | phase3/PHASE3_PLAN.md | ۳ (برنامه) | Implemented (سند) |
+| نقشه راه | ../ROADMAP.md | ۰-۲ | Implemented |
+| وضعیت پروژه | ../PROJECT_STATUS.md | — | زنده |
+| تصمیمات نیازمند تأیید | OPEN_QUESTIONS.md | — | زنده |
+| گزارش‌های پایان فاز | reports/phaseX.md | هر فاز | آینده |
+
+## قواعد حاکمیت اسناد
+
+1. قالب سربرگ همه اسناد: جدول مشخصه (محصول، نوع، نسخه، تاریخ، وضعیت) + وضعیت فقط با واژگان بند ۵۸.
+2. تک‌منبع حقیقت: داده فقط در سند مالکش ذخیره و در سایر اسناد لینک می‌شود؛ تکرار ممنوع.
+3. هم‌گامی کامیت واحد: تغییر API_CONTRACTS ← به‌روزرسانی MODULE_DEPENDENCIES/DATABASE_DICTIONARY در همان PR؛ تغییر معماری ← ADR جدید؛ پایان فاز ← ROADMAP + PROJECT_STATUS + CHANGELOG.
+4. DECISIONS/ADR: هر تصمیم معماری در `phase2/decisions/ADR-*.md` ثبت و در فهرست ADRها ایندکس می‌شود.
+5. اصطلاحات: فارسی برای توضیحات؛ نام کلاس/API/جدول انگلیسی استاندارد (بند ۶۰)؛ واژه‌نامه رسمی: [phase1/GLOSSARY.md](phase1/GLOSSARY.md).
