@@ -64,6 +64,7 @@ builder.Services.AddScoped<PermissionService>();
 builder.Services.AddScoped<CompanyService>();
 builder.Services.AddScoped<LicenseService>();
 builder.Services.AddScoped<FiscalYearService>();
+builder.Services.AddScoped<IFiscalYearService, FiscalYearService>();
 builder.Services.AddScoped<CodingService>();
 builder.Services.AddScoped<DocumentService>();
 builder.Services.AddScoped<RollbackService>();
