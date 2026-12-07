@@ -25,6 +25,7 @@ export const DOC_TYPE_LABEL: Record<string, string> = {
   payment: 'پرداخت',
   payroll: 'حقوق و دستمزد',
   inventory: 'انبار',
+  closing: 'بستن حساب‌های موقت',
 }
 
 export const ACTION_LABEL: Record<GridRowAction, string> = {
@@ -64,4 +65,18 @@ export const MODULE_TITLE: Record<NavId, string> = {
   'profit-loss': 'گزارش سود و زیان',
   'audit-log': 'لاگ تغییرات و بازگردانی',
   coding: 'کدینگ حساب‌ها و سرفصل‌ها',
+}
+
+// ---------- صفحات drill-down کدینگ یونیک (فاز ۴-الف) ----------
+/** صفحه گروه‌ها نقطه ورود است؛ کل/معین/معین۲/تفصیلی با drill-down از سطرها باز می‌شوند */
+export const CODING_PAGES = ['coding-groups', 'coding-kl', 'coding-moin', 'coding-moin2', 'coding-tafsili'] as const
+
+export type CodingPageId = (typeof CODING_PAGES)[number]
+
+export const CODING_PAGE_TITLE: Record<CodingPageId, string> = {
+  'coding-groups': 'کدینگ حساب‌ها و سرفصل‌ها — گروه‌ها',
+  'coding-kl': 'کدینگ حساب‌ها — حساب‌های کل',
+  'coding-moin': 'کدینگ حساب‌ها — حساب‌های معین',
+  'coding-moin2': 'کدینگ حساب‌ها — حساب‌های معین ۲',
+  'coding-tafsili': 'کدینگ حساب‌ها — حساب‌های تفصیلی',
 }

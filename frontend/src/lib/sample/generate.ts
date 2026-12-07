@@ -5,6 +5,7 @@
 import type { DocStatus } from '../gridquery/actions'
 import type { GridRowAction } from '../gridquery/types'
 import { computeRowActions, SAMPLE_USER_PERMISSIONS } from '../gridquery/actions'
+import { CODING_SEED, allPostableLeaves } from '../coding/coding'
 
 /** PRNG قطعی mulberry32 */
 function mulberry32(seed: number): () => number {
@@ -101,58 +102,11 @@ export function computeSampleDocActions(doc: DocListRow): GridRowAction[] {
 }
 
 // ---------- کدینگ حساب (نمونه) ----------
-/** ماهیت حساب — دستور صاحب برنامه: در زمان تعریف کدینگ و سرفصل‌ها قابل تنظیم است؛
- *  فقط حساب با ماهیت «هر دو» مجاز به ثبت هم بدهکار و هم بستانکار است */
-export type AccountNature = 'debit' | 'credit' | 'both'
+// کدینگ یونیک چهارسطحی از ماژول coding می‌آید (فاز ۴-الف — دستور صاحب برنامه):
+// گروه بدون کد ← کل ۲ رقم ← معین ۶ رقم مستقل ← معین۲ ۷ رقم / تفصیلی ۹ رقم.
+// برگ‌های قابل ثبت (معینِ بی‌فرزند / معین۲ / تفصیلی) منبع ردیف‌های نمونه اسناد هستند.
 
-export interface AccountNode {
-  code: string
-  name: string
-  level: 1 | 2 | 3 | 4
-  postable: boolean
-  /** ماهیت پیش‌فرض حساب — بازنویسی کاربر در store دامنه نگه داشته می‌شود */
-  nature: AccountNature
-}
-
-/** کدینگ چهارسطحی نمونه (بند ۱۱) — فقط سطوح «مجاز ثبت» قابل انتخاب در فرم سند */
-export const SAMPLE_ACCOUNTS: AccountNode[] = [
-  { code: '1000', name: 'دارایی‌ها', level: 1, postable: false, nature: 'debit' },
-  { code: '1100', name: 'دارایی جاری', level: 2, postable: false, nature: 'debit' },
-  { code: '1101', name: 'موجودی نقد و بانک', level: 3, postable: false, nature: 'debit' },
-  { code: '110101', name: 'صندوق', level: 4, postable: true, nature: 'debit' },
-  { code: '110102', name: 'بانک ملت جاری', level: 4, postable: true, nature: 'debit' },
-  { code: '110103', name: 'بانک سامان جاری', level: 4, postable: true, nature: 'debit' },
-  { code: '1102', name: 'حساب‌های دریافتنی تجاری', level: 3, postable: false, nature: 'debit' },
-  { code: '110201', name: 'اشخاص — فروشگاه امین', level: 4, postable: true, nature: 'debit' },
-  { code: '110202', name: 'اشخاص — شرکت پارس تجهیز', level: 4, postable: true, nature: 'debit' },
-  { code: '1103', name: 'موجودی مواد و کالا', level: 3, postable: false, nature: 'debit' },
-  { code: '110301', name: 'مواد اولیه', level: 4, postable: true, nature: 'debit' },
-  { code: '110302', name: 'کالای فروش‌رفته در انبار', level: 4, postable: true, nature: 'debit' },
-  { code: '2000', name: 'بدهی‌ها', level: 1, postable: false, nature: 'credit' },
-  { code: '2100', name: 'بدهی جاری', level: 2, postable: false, nature: 'credit' },
-  { code: '2101', name: 'حساب‌های پرداختنی تجاری', level: 3, postable: false, nature: 'credit' },
-  { code: '210101', name: 'اشخاص — آریا صنعت', level: 4, postable: true, nature: 'credit' },
-  { code: '210102', name: 'اشخاص — شرکت بهسان', level: 4, postable: true, nature: 'credit' },
-  { code: '2102', name: 'مالیات و عوارض', level: 3, postable: false, nature: 'credit' },
-  { code: '210201', name: 'مالیات بر ارزش افزوده', level: 4, postable: true, nature: 'both' },
-  { code: '4000', name: 'درآمدها', level: 1, postable: false, nature: 'credit' },
-  { code: '4100', name: 'درآمد عملیاتی', level: 2, postable: false, nature: 'credit' },
-  { code: '4101', name: 'درآمد فروش کالا', level: 3, postable: false, nature: 'credit' },
-  { code: '410101', name: 'فروش کالای داخلی', level: 4, postable: true, nature: 'credit' },
-  { code: '4102', name: 'درآمد خدمات', level: 3, postable: false, nature: 'credit' },
-  { code: '410201', name: 'درآمد خدمات پشتیبانی', level: 4, postable: true, nature: 'credit' },
-  { code: '5000', name: 'هزینه‌ها', level: 1, postable: false, nature: 'debit' },
-  { code: '5100', name: 'بهای تمام‌شده', level: 2, postable: false, nature: 'debit' },
-  { code: '5101', name: 'قیمت تمام‌شده کالای فروش‌رفته', level: 3, postable: false, nature: 'debit' },
-  { code: '510101', name: 'بهای مواد مصرفی', level: 4, postable: true, nature: 'debit' },
-  { code: '5200', name: 'هزینه‌های عمومی و اداری', level: 2, postable: false, nature: 'debit' },
-  { code: '5201', name: 'هزینه‌های کارکنان', level: 3, postable: false, nature: 'debit' },
-  { code: '520101', name: 'حقوق و دستمزد', level: 4, postable: true, nature: 'debit' },
-  { code: '5202', name: 'هزینه‌های اداری', level: 3, postable: false, nature: 'debit' },
-  { code: '520201', name: 'اجاره', level: 4, postable: true, nature: 'debit' },
-  { code: '520202', name: 'آب، برق، گاز و تلفن', level: 4, postable: true, nature: 'debit' },
-  { code: '520203', name: 'ایاب و ذهاب', level: 4, postable: true, nature: 'debit' },
-]
+const POSTABLE = allPostableLeaves(CODING_SEED)
 
 export const SAMPLE_TAFSILI = [
   'مشتریان عمده', 'مشتریان جزئی', 'تأمین‌کنندگان داخلی', 'تأمین‌کنندگان خارجی', 'کارکنان ستاد', 'کارکنان کارگاه',
@@ -174,8 +128,6 @@ export interface JournalRowSample {
   credit: number
 }
 
-const POSTABLE = SAMPLE_ACCOUNTS.filter((a) => a.postable)
-
 function hashStr(s: string): number {
   let h = 2166136261
   for (let i = 0; i < s.length; i++) {
@@ -185,7 +137,7 @@ function hashStr(s: string): number {
   return h >>> 0
 }
 
-/** ردیف‌های تراز نمونه برای یک سند — قطعی از شناسه سند */
+/** ردیف‌های تراز نمونه برای یک سند — قطعی از شناسه سند؛ حساب‌ها از برگ‌های کدینگ یونیک */
 export function getSampleJournalRows(docId: string): JournalRowSample[] {
   const rand = mulberry32(hashStr(docId))
   const rowCount = 2 + Math.floor(rand() * 3)
@@ -193,10 +145,10 @@ export function getSampleJournalRows(docId: string): JournalRowSample[] {
   const rows: JournalRowSample[] = []
   let acc1 = POSTABLE[Math.floor(rand() * POSTABLE.length)]
   let acc2 = POSTABLE[Math.floor(rand() * POSTABLE.length)]
-  if (acc2.code === acc1.code) acc2 = POSTABLE[(POSTABLE.indexOf(acc1) + 1) % POSTABLE.length]
+  if (acc2.code === acc1.code && acc2.tafsil === acc1.tafsil) acc2 = POSTABLE[(POSTABLE.indexOf(acc1) + 1) % POSTABLE.length]
   rows.push({
     rowNo: 1, accountCode: acc1.code, accountName: acc1.name,
-    tafsil: SAMPLE_TAFSILI[Math.floor(rand() * SAMPLE_TAFSILI.length)],
+    tafsil: acc1.tafsil ?? '',
     costCenter: SAMPLE_COST_CENTERS[Math.floor(rand() * SAMPLE_COST_CENTERS.length)],
     project: SAMPLE_PROJECTS[Math.floor(rand() * SAMPLE_PROJECTS.length)],
     debit: amount, credit: 0,
@@ -204,10 +156,10 @@ export function getSampleJournalRows(docId: string): JournalRowSample[] {
   if (rowCount > 2) {
     const mid = POSTABLE[Math.floor(rand() * POSTABLE.length)]
     const part = Math.round(amount / 2 / 1000) * 1000
-    rows.push({ rowNo: 2, accountCode: mid.code, accountName: mid.name, tafsil: SAMPLE_TAFSILI[Math.floor(rand() * SAMPLE_TAFSILI.length)], costCenter: SAMPLE_COST_CENTERS[Math.floor(rand() * SAMPLE_COST_CENTERS.length)], project: SAMPLE_PROJECTS[Math.floor(rand() * SAMPLE_PROJECTS.length)], debit: 0, credit: part })
-    rows.push({ rowNo: 3, accountCode: acc2.code, accountName: acc2.name, tafsil: SAMPLE_TAFSILI[Math.floor(rand() * SAMPLE_TAFSILI.length)], costCenter: SAMPLE_COST_CENTERS[Math.floor(rand() * SAMPLE_COST_CENTERS.length)], project: SAMPLE_PROJECTS[Math.floor(rand() * SAMPLE_PROJECTS.length)], debit: 0, credit: amount - part })
+    rows.push({ rowNo: 2, accountCode: mid.code, accountName: mid.name, tafsil: mid.tafsil ?? '', costCenter: SAMPLE_COST_CENTERS[Math.floor(rand() * SAMPLE_COST_CENTERS.length)], project: SAMPLE_PROJECTS[Math.floor(rand() * SAMPLE_PROJECTS.length)], debit: 0, credit: part })
+    rows.push({ rowNo: 3, accountCode: acc2.code, accountName: acc2.name, tafsil: acc2.tafsil ?? '', costCenter: SAMPLE_COST_CENTERS[Math.floor(rand() * SAMPLE_COST_CENTERS.length)], project: SAMPLE_PROJECTS[Math.floor(rand() * SAMPLE_PROJECTS.length)], debit: 0, credit: amount - part })
   } else {
-    rows.push({ rowNo: 2, accountCode: acc2.code, accountName: acc2.name, tafsil: SAMPLE_TAFSILI[Math.floor(rand() * SAMPLE_TAFSILI.length)], costCenter: SAMPLE_COST_CENTERS[Math.floor(rand() * SAMPLE_COST_CENTERS.length)], project: SAMPLE_PROJECTS[Math.floor(rand() * SAMPLE_PROJECTS.length)], debit: 0, credit: amount })
+    rows.push({ rowNo: 2, accountCode: acc2.code, accountName: acc2.name, tafsil: acc2.tafsil ?? '', costCenter: SAMPLE_COST_CENTERS[Math.floor(rand() * SAMPLE_COST_CENTERS.length)], project: SAMPLE_PROJECTS[Math.floor(rand() * SAMPLE_PROJECTS.length)], debit: 0, credit: amount })
   }
   return rows
 }
@@ -250,13 +202,10 @@ export function getSamplePnl(seed = 14050917): PnlModel {
   const rent = monthlyExpense.map((e) => Math.round(e * 0.1))
   const other = monthlyExpense.map((e, i) => e - cogs[i] - salaries[i] - rent[i])
   const lines: PnlLine[] = [
-    { code: '4', title: 'درآمدهای عملیاتی', level: 1, amounts: monthlyRevenue },
-    { code: '41', title: 'درآمد فروش کالا و خدمات', level: 2, amounts: monthlyRevenue },
-    { code: '5', title: 'بهای تمام‌شده و هزینه‌ها', level: 1, amounts: monthlyExpense },
-    { code: '51', title: 'بهای تمام‌شده کالای فروش‌رفته', level: 2, amounts: cogs },
-    { code: '52', title: 'هزینه‌های عمومی و اداری', level: 2, amounts: monthlyExpense.map((e, i) => e - cogs[i]) },
-    { code: '5201', title: 'هزینه‌های کارکنان', level: 2, amounts: salaries },
-    { code: '5202', title: 'سایر هزینه‌های اداری', level: 2, amounts: monthlyExpense.map((e, i) => e - cogs[i] - salaries[i]) },
+    { code: '40', title: 'درآمد فروش و ارائه خدمات', level: 1, amounts: monthlyRevenue },
+    { code: '50', title: 'بهای تمام‌شده کالای فروش‌رفته', level: 1, amounts: cogs },
+    { code: '51', title: 'هزینه‌های کارکنان', level: 2, amounts: salaries },
+    { code: '52', title: 'هزینه‌های اداری و عمومی', level: 2, amounts: monthlyExpense.map((e, i) => e - cogs[i] - salaries[i]) },
   ]
   const expenseMix = [
     { label: 'بهای تمام‌شده', value: cogs.reduce((a, b) => a + b, 0) },

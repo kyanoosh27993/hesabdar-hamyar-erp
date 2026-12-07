@@ -5,10 +5,10 @@ import { create } from 'zustand'
 import type { MoneyUnit } from '../lib/money'
 import { SAMPLE_USER_PERMISSIONS } from '../lib/gridquery/actions'
 import type { GridRowAction } from '../lib/gridquery/types'
-import type { NavId } from '../lib/labels'
+import type { NavId, CodingPageId } from '../lib/labels'
 
-/** صفحات فاز ۳ — چهار صفحه مرجع + «مشاهده سند» (پیشنهاد R21) */
-export type AppPage = NavId | 'doc-view'
+/** صفحات فاز ۳ — چهار صفحه مرجع + «مشاهده سند» (پیشنهاد R21) + صفحات drill-down کدینگ یونیک (فاز ۴-الف) */
+export type AppPage = NavId | 'doc-view' | CodingPageId
 
 export type ToastType = 'info' | 'success' | 'warning' | 'danger'
 

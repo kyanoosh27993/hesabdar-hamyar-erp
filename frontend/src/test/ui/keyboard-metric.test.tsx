@@ -33,8 +33,8 @@ describe('سنجه کیبورد-only — ثبت سند ۳ ردیفی', () => {
 
     // ردیف ۱ — حساب با جستجوی زنده و کیبورد
     await track(() => user.click(screen.getByRole('button', { name: `حساب ردیف ۱` })))
-    await track(() => user.type(screen.getByLabelText('جستجوی زنده حساب'), 'فروش کالای داخلی'))
-    await track(() => user.click(screen.getAllByRole('button', { name: /فروش کالای داخلی/ })[0]))
+    await track(() => user.type(screen.getByLabelText('جستجوی زنده حساب'), 'فروش کالا'))
+    await track(() => user.click(screen.getAllByRole('button', { name: /فروش کالا/ })[0]))
     await track(() => user.type(screen.getByLabelText('مبلغ بدهکار ردیف ۱ به ریال'), '1200000'))
     // ردیف ۲ — حساب با جستجوی زنده و کیبورد
     await track(() => user.click(screen.getByRole('button', { name: 'حساب ردیف ۲' })))

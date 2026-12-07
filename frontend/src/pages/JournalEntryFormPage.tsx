@@ -22,7 +22,7 @@ import { DOC_TYPE_LABEL, DOC_STATUS_LABEL, SAMPLE_DATA_LABEL } from '../lib/labe
 import { todayIso } from '../lib/iso/iso'
 import { formatJalali } from '../lib/calendar/service'
 import { ImportRowsPicker, SortDocsModal } from '../components/domain/modals'
-import { SAMPLE_ACCOUNTS } from '../lib/sample/generate'
+import { CODING_SEED, accountTitle, type CodingData } from '../lib/coding/coding'
 import { checkRowsNature, findGapNos, suggestNextRegNo, coveringSortedRange, NATURE_LABEL } from '../lib/domain/warnings'
 import type { Doc } from '../lib/domain/model'
 
@@ -76,13 +76,14 @@ const SAMPLE_REGISTRAR = 'کاربر نمونه'
 
 const emptyRow: FormValues['rows'][number] = { accountCode: '', tafsil: '', costCenter: '', project: '', debit: '', credit: '' }
 
-const TAFSILI_OPTIONS = ['مشتریان عمده', 'مشتریان جزئی', 'تأمین‌کنندگان داخلی', 'کارکنان ستاد'].map((v) => ({ value: v, label: v }))
+const TAFSILI_OPTIONS = [...new Set(CODING_SEED.tafsili.map((t) => t.name))].map((v) => ({ value: v, label: v }))
 const CC_OPTIONS = ['ستاد مرکزی', 'شعبه تهران', 'کارگاه یک'].map((v) => ({ value: v, label: v }))
 const PRJ_OPTIONS = ['پروژه هتل آسمان', 'پروژه نرم‌افزار', 'بدون پروژه'].map((v) => ({ value: v, label: v }))
 
-function accountLabel(code: string): string {
-  const acc = SAMPLE_ACCOUNTS.find((a) => a.code === code)
-  return acc ? `${acc.code} ${acc.name}` : code
+/** عنوان کامل حساب از درخت کدینگ یونیک — «کل — معین» یا «معین — معین۲» */
+function accountLabel(coding: CodingData, code: string): string {
+  const title = accountTitle(coding, code)
+  return title ? `${code} ${title}` : code
 }
 
 function defaultsFor(doc: Doc | null, fyId: string): FormValues {
@@ -150,18 +151,20 @@ function JournalForm({ doc }: { doc: Doc | null }) {
   const diff = sums.debit - sums.credit
   const balanced = diff === 0 && (sums.debit > 0 || sums.credit > 0)
 
-  // ---------- هشدارهای صاحب برنامه (فاز ۳.۵ نسخه ۲) ----------
+  // ---------- هشدارهای صاحب برنامه (فاز ۳.۵ نسخه ۲ + کدینگ یونیک فاز ۴-الف) ----------
   const overrides = useDomainStore((s) => s.accountNatureOverrides)
+  const coding = useDomainStore((s) => s.coding)
   const docs = useDomainStore((s) => s.docs)
   const activeFy = fys.find((f) => f.id === fyId)
   const mismatches = checkRowsNature(
     rows.map((r, i) => ({
       rowNo: i + 1,
       accountCode: r.accountCode,
-      accountName: accountLabel(r.accountCode).replace(/^\d+\s*/, ''),
+      accountName: accountLabel(coding, r.accountCode).replace(/^\d+\s*/, ''),
       debit: parseMoneyInput(r.debit, moneyUnit) ?? 0,
       credit: parseMoneyInput(r.credit, moneyUnit) ?? 0,
     })),
+    coding,
     overrides,
   )
   const isNewDoc = !isEdit && savedDocId === null
@@ -181,7 +184,7 @@ function JournalForm({ doc }: { doc: Doc | null }) {
     rows: values.rows.map((r) => ({
       id: r.id,
       accountCode: r.accountCode,
-      accountName: accountLabel(r.accountCode).replace(/^\d+\s*/, ''),
+      accountName: accountLabel(coding, r.accountCode).replace(/^\d+\s*/, ''),
       tafsil: r.tafsil,
       costCenter: r.costCenter,
       project: r.project,
@@ -465,9 +468,14 @@ function JournalForm({ doc }: { doc: Doc | null }) {
                     <AccountPicker
                       ariaLabel={`حساب ردیف ${toFaDigits(i + 1)}`}
                       value={rows[i]?.accountCode ?? ''}
+                      tafsilValue={rows[i]?.tafsil ?? ''}
                       errorText={form.formState.errors.rows?.[i]?.accountCode?.message as string | undefined}
                       testId={`row-${i}-account`}
-                      onChange={(code) => form.setValue(`rows.${i}.accountCode`, code, { shouldValidate: true })}
+                      onChange={(code, _name, tafsil) => {
+                        form.setValue(`rows.${i}.accountCode`, code, { shouldValidate: true })
+                        // برگ تفصیلی: کد معین + تفصیلی انتخابی به ستون تفصیلی ردیف می‌رود (فاز ۴-الف)
+                        if (tafsil !== undefined) form.setValue(`rows.${i}.tafsil`, tafsil)
+                      }}
                     />
                   </td>
                   <td>

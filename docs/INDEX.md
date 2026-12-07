@@ -45,7 +45,7 @@
 | قراردادهای API | phase2/API_CONTRACTS.md | ۲ | Implemented |
 | معماری امنیت | phase2/SECURITY_ARCHITECTURE.md | ۲ | Implemented |
 | معماری استقرار | phase2/DEPLOYMENT_ARCHITECTURE.md | ۲ | Implemented |
-| ADRها (۱۹ تصمیم — از جمله ADR-016/017 حل Q01/Q17 و ADR-018/019 فاز ۳.۵) | phase2/decisions/ADR-*.md | ۲-۳.۵ | Implemented |
+| ADRها (۲۰ تصمیم — از جمله ADR-016/017 حل Q01/Q17، ADR-018/019 فاز ۳.۵ و ADR-020 کدینگ یونیک) | phase2/decisions/ADR-*.md | ۲-۴ | Implemented |
 | رجیستری مرکزی تصمیمات | DECISIONS.md | ۲-۳ | Implemented (بند ۵۱) |
 | سند Design System | phase3/DESIGN_SYSTEM.md | ۳ | Implemented — پیاده‌سازی: Tested (گیت ماشینی) |
 | برنامه تفصیلی فاز ۳ | phase3/PHASE3_PLAN.md | ۳ | Implemented — گام‌های ۱۰گانه: Tested/Pending |
@@ -55,9 +55,12 @@
 | بسته تأیید بصری فاز ۳/۳.۵ (تصاویر دو تم + چک‌لیست مرور) | phase3/VISUAL_CONFIRMATION.md | ۳-۳.۵ | Implemented — تأیید نهایی: Pending صاحب برنامه |
 | پلان فاز ۳.۵ — نگاشت دستورهای صاحب برنامه | phase3/PHASE35_OWNER_REVISION_PLAN.md | ۳.۵ | Implemented (گیت ماشینی) + Pending (تأیید بصری) |
 | ADR-018 (لایه دامنه + لاگ/بازگردانی) و ADR-019 (هشدارها/ماهیت/پیش‌نمایش مرتب‌سازی/قانون ۲۳) | phase2/decisions/ADR-018.md + phase2/decisions/ADR-019.md | ۳.۵ | Implemented |
+| پلان فاز ۴-الف — کدینگ یونیک چهارسطحی (دستور صاحب برنامه + اصلاحیه ۶ رقم مستقل) | phase4/PHASE4_PLAN.md | ۴-الف | Implemented (گیت ماشینی سبز) |
+| بسته تأیید بصری صفحات کدینگ (دو تم) | phase4/screenshots/ | ۴-الف | Implemented — تأیید نهایی: Pending صاحب برنامه |
+| کدینگ یونیک در قرارداد API | phase2/API_CONTRACTS.md (بخش ۷.۶) | ۴-الف | Implemented (قرارداد client — endpoint فاز ۴) |
 | طراحی Workflow ریلیز آینده | release/RELEASE_WORKFLOW.md | ممیزی | Implemented (طراحی — اجرا در فاز ۴+) |
 | گارد هم‌گامی اسناد | ../scripts/check_status_sync.py + ../.github/workflows/status-sync.yml | ممیزی | Implemented (ADR-017) |
-| کد Frontend فاز ۳ + لایه دامنه ۳.۵ | ../frontend/ | ۳-۳.۵ | Implemented (۱۷۶ تست + سه گارد + CI) |
+| کد Frontend فاز ۳ + لایه دامنه ۳.۵ + کدینگ یونیک ۴-الف | ../frontend/ | ۳-۴ | Implemented (۱۸۸ تست + سه گارد + CI) |
 | CI فاز ۳ | ../.github/workflows/phase3-ui.yml | ۳ | Implemented |
 | نقشه راه | ../ROADMAP.md | ۰-۲ | Implemented |
 | وضعیت پروژه | ../PROJECT_STATUS.md | — | زنده |

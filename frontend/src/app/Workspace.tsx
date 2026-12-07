@@ -10,7 +10,13 @@ import { JournalEntryFormPage } from '../pages/JournalEntryFormPage'
 import { ProfitLossPage } from '../pages/ProfitLossPage'
 import { DocumentViewPage } from '../pages/DocumentViewPage'
 import { AuditLogPage } from '../pages/AuditLogPage'
-import { ChartOfAccountsPage } from '../pages/ChartOfAccountsPage'
+import {
+  CodingGroupsPage,
+  CodingKlPage,
+  CodingMoinPage,
+  CodingMoin2Page,
+  CodingTafsiliPage,
+} from '../pages/CodingPages'
 
 export interface PageFrameProps {
   /** عنوان ماژول برای breadcrumb */
@@ -70,7 +76,11 @@ export function Workspace() {
       {page === 'profit-loss' && <ProfitLossPage />}
       {page === 'doc-view' && <DocumentViewPage />}
       {page === 'audit-log' && <AuditLogPage />}
-      {page === 'coding' && <ChartOfAccountsPage />}
+      {(page === 'coding' || page === 'coding-groups') && <CodingGroupsPage />}
+      {page === 'coding-kl' && <CodingKlPage />}
+      {page === 'coding-moin' && <CodingMoinPage />}
+      {page === 'coding-moin2' && <CodingMoin2Page />}
+      {page === 'coding-tafsili' && <CodingTafsiliPage />}
     </main>
   )
 }

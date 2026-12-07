@@ -192,6 +192,114 @@
   color: var(--hd-color-text-secondary);
 }
 
+/* ---------- انتخابگر حساب درختی — پنل و درخت (فاز ۴-الف — کدینگ یونیک) ---------- */
+.hd-pop-layer.hd-accpick-pop {
+  /* لایه popover برای درخت چهارسطحی پهن‌تر از dropdown معمول است — specificity بالاتر از .hd-pop-layer */
+  min-inline-size: calc(var(--hd-space-12) * 10);
+  max-inline-size: calc(var(--hd-space-12) * 12);
+  max-block-size: calc(var(--hd-space-12) * 11);
+}
+
+.hd-accpick__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-2);
+}
+
+.hd-accpick__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-block: auto;
+  max-block-size: calc(var(--hd-space-12) * 8);
+}
+
+.hd-accpick__row {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-1);
+  padding-inline-start: calc(var(--hd-acc-indent, 0) * var(--hd-space-6));
+}
+
+.hd-accpick__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--hd-space-5);
+  block-size: var(--hd-space-5);
+  flex: none;
+  border: none;
+  background: transparent;
+  color: var(--hd-color-text-secondary);
+  cursor: pointer;
+  border-radius: var(--hd-radius-md);
+}
+
+.hd-accpick__toggle:hover {
+  background: var(--hd-color-surface-table);
+  color: var(--hd-color-text-primary);
+}
+
+.hd-accpick__toggle .hd-icon {
+  inline-size: var(--hd-space-4);
+  block-size: var(--hd-space-4);
+}
+
+.hd-accpick__toggle-spacer {
+  inline-size: var(--hd-space-5);
+  flex: none;
+}
+
+.hd-accpick__item {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  text-align: start;
+  padding: var(--hd-space-1) var(--hd-space-2);
+  border-radius: var(--hd-radius-md);
+  color: var(--hd-color-text-primary);
+  font-size: var(--hd-font-body);
+}
+
+.hd-accpick__item:hover {
+  background: var(--hd-color-surface-table);
+}
+
+.hd-accpick__item--group {
+  color: var(--hd-color-text-secondary);
+  cursor: default;
+}
+
+.hd-accpick__item--selected {
+  border-color: var(--hd-color-primary);
+  background: var(--hd-color-surface-table);
+}
+
+.hd-accpick__code {
+  color: var(--hd-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  min-inline-size: var(--hd-space-12);
+}
+
+.hd-accpick__name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hd-accpick__empty {
+  margin: 0;
+  padding: var(--hd-space-3);
+  color: var(--hd-color-text-secondary);
+  font-size: var(--hd-font-body);
+}
+
 .hd-field__hint {
   font-size: var(--hd-font-table);
   color: var(--hd-color-text-secondary);
@@ -540,6 +648,9 @@
   color: var(--hd-toast-tone);
   flex: none;
   margin-block-start: var(--hd-space-1);
+  /* بدون قابع اندازه، SVG پیش‌فرض تا ~۳۰۰px منبسط می‌شد و متن toast را بیرون می‌راند (اصلاح فاز ۴-الف) */
+  inline-size: var(--hd-space-5);
+  block-size: var(--hd-space-5);
 }
 
 .hd-toast__content {

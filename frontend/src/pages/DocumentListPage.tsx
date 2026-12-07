@@ -10,7 +10,7 @@ import type { GridRowAction } from '../lib/gridquery/types'
 import type { Doc } from '../lib/domain/model'
 import { DOC_STATUS_LABEL, DOC_TYPE_LABEL, ACTION_LABEL } from '../lib/labels'
 import { formatJalali } from '../lib/calendar/service'
-import { toFaDigits } from '../lib/digits'
+import { toFaDigits, groupFa } from '../lib/digits'
 import { useSessionStore, type ToastType } from '../store/session'
 import { PageFrame } from '../app/Workspace'
 import { Badge, type HdTone } from '../components/ui/Badge'
@@ -44,13 +44,21 @@ export function DocumentListPage() {
   const openDocForEdit = useSessionStore((s) => s.openDocForEdit)
   const navigate = useSessionStore((s) => s.navigate)
   const pushToast = useSessionStore((s) => s.pushToast)
+  const previewClosing = useDomainStore((s) => s.previewClosing)
+  const createClosingDoc = useDomainStore((s) => s.createClosingDoc)
 
   const [sortOpen, setSortOpen] = useState(false)
+  const [closingOpen, setClosingOpen] = useState(false)
   const [copySourceId, setCopySourceId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Doc | null>(null)
   /** سندی که پس از مرتب‌سازی باید دائمی شود (گارد sort-required) */
   const [pendingFinalizeId, setPendingFinalizeId] = useState<string | null>(null)
   const [suggestedToDate, setSuggestedToDate] = useState<string | undefined>(undefined)
+  /** پیش‌نمایش سند بستن حساب‌های موقت — فقط وقتی مودال باز است محاسبه می‌شود */
+  const closingPlan = useMemo(
+    () => (closingOpen ? previewClosing(activeFyId) : null),
+    [closingOpen, activeFyId, version, docs, previewClosing],
+  )
 
   const fyDocs = useMemo(() => docs.filter((d) => d.fyId === activeFyId), [docs, activeFyId])
 
@@ -239,6 +247,9 @@ export function DocumentListPage() {
           <Button size="sm" variant="secondary" onClick={() => setSortOpen(true)}>
             مرتب‌سازی اسناد (شماره‌گذاری دائمی)
           </Button>
+          <Button size="sm" variant="secondary" onClick={() => setClosingOpen(true)}>
+            سند بستن حساب‌های موقت
+          </Button>
           <Button size="sm" variant="primary" onClick={() => navigate('doc-new')}>
             ثبت سند جدید
           </Button>
@@ -283,6 +294,80 @@ export function DocumentListPage() {
         suggestedToDate={suggestedToDate}
       />
       <CopyDocModal open={copySourceId !== null} onClose={() => setCopySourceId(null)} sourceDoc={docs.find((d) => d.id === copySourceId)} />
+      {/* سند بستن حساب‌های موقت — پیش‌نمایش اجباری پیش از ثبت (فاز ۴-الف — دستور صاحب برنامه) */}
+      <Modal
+        open={closingOpen}
+        onClose={() => setClosingOpen(false)}
+        title="سند بستن حساب‌های موقت — پیش‌نمایش"
+        size="lg"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setClosingOpen(false)}>
+              انصراف
+            </Button>
+            <Button
+              variant="primary"
+              disabled={(closingPlan?.rows.length ?? 0) === 0}
+              onClick={() => {
+                const res = createClosingDoc(activeFyId)
+                toast(res.ok ? 'success' : 'danger', res.ok ? 'سند بستن ثبت شد' : 'ثبت ممکن نیست', res.ok ? res.message : res.reason)
+                if (res.ok) setClosingOpen(false)
+              }}
+            >
+              ثبت سند بستن حساب‌های موقت
+            </Button>
+          </>
+        }
+      >
+        <p className="hd-sort-modal__hint">
+          حساب‌های موقت (درآمد، بهای تمام‌شده و هزینه‌ها) با ثبت این سند به‌طور خودکار بسته و مانده‌شان به حساب «خلاصه سود
+          و زیان دوره» یا «بهای تمام‌شده کالای فروش‌رفته» منتقل می‌شود. سند با تاریخ امروز در وضعیت ثبت موقت ساخته می‌شود
+          و پیش از ثبت دائمی، مرتب‌سازی بازه لازم است.
+        </p>
+        {closingPlan === null ? (
+          <p>در حال محاسبه مانده حساب‌ها…</p>
+        ) : closingPlan.rows.length === 0 ? (
+          <p>هیچ حساب موقتی با مانده غیرصفر یافت نشد — ثبت سند بستن در این سال مالی لازم نیست.</p>
+        ) : (
+          <div className="hd-closing-preview__scroll">
+            <table className="hd-rows-table">
+              <caption className="hd-visually-hidden">
+                پیش‌نمایش بستن حساب‌های موقت: حساب موقت، مقصد بستن، مانده و مبلغ بستن
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">حساب موقت</th>
+                  <th scope="col">مقصد بستن</th>
+                  <th scope="col">مانده پیش از بستن</th>
+                  <th scope="col">مبلغ بستن</th>
+                </tr>
+              </thead>
+              <tbody>
+                {closingPlan.rows.map((r) => (
+                  <tr key={r.tempCode}>
+                    <td>
+                      <bdi className="hd-isolate hd-tabular">{r.tempCode}</bdi> {r.tempName}
+                    </td>
+                    <td>
+                      <bdi className="hd-isolate hd-tabular">{r.targetCode}</bdi> {r.targetName}
+                    </td>
+                    <td className="hd-tabular">
+                      {groupFa(Math.abs(r.balance))} {r.balance > 0 ? '(بدهکار)' : '(بستانکار)'}
+                    </td>
+                    <td className="hd-tabular">{groupFa(Math.abs(r.balance))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {closingPlan !== null && closingPlan.rows.length > 0 && (
+          <p className="hd-sort-modal__hint hd-tabular">
+            جمع مبلغ بستن: {groupFa(closingPlan.total)} — تراز سند تضمینی است (هر حساب موقت با ردیف مقابل در حساب مقصد
+            بسته می‌شود).
+          </p>
+        )}
+      </Modal>
       <Modal
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}

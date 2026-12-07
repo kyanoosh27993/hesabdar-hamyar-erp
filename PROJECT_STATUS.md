@@ -2,11 +2,11 @@
 
 | مشخصه | مقدار |
 |---|---|
-| نسخه سند | 1.4 |
-| تاریخ آخرین به‌روزرسانی | ۱۴۰۵/۰۹/۱۸ |
-| نسخه محصول | 0.4.0 |
-| آخرین Commit و شاهد CI | کامیت فاز ۳.۵ نسخه ۲ `9c71dda` — شاهدان موفق: `phase3-ui` run `47788962727` و `status-sync` run `47788962665` = success؛ شاهدان پیشین: commit ضمیمه اصلی صاحب برنامه `d7fd3fb` — شاهدان موفق: `phase3-ui` run `47771087737` = success و `status-sync` run `47771087672` = success (sha d7fd3fb)؛ شاهدان پیشین: commit بسته تأیید بصری و اصلاح F-12 `f854535` — `phase3-ui` run `47769165378` = success (۱۵۸ تست در CI با اصلاح F-12) و `status-sync` run `47769165400` = success؛ `phase3-ui` run `47759759589` (sha 7ffa276)، run `47752387087` (sha 36e852e)، run `47752576202` (sha ffe010e)، run `47758252399` (sha 1488d6d) و `status-sync` run `47759759590` (sha 7ffa276)، run `47758252325` (sha 1488d6d) = success |
-| وضعیت کل پروژه | فازهای ۰-۲ Implemented؛ فاز ۳ Tested + فاز ۳.۵ Implemented (گیت ماشینی سبز: ۱۷۶ تست + سه گارد شامل گارد زبان فارسی + build) — بسته تأیید بصری جدید منتشر شد (`docs/phase3/VISUAL_CONFIRMATION.md`) و منتظر مرور صاحب برنامه است + پاسخ Q02-Q07 برای ورود به فاز ۴ |
+| نسخه سند | 1.5 |
+| تاریخ آخرین به‌روزرسانی | ۱۴۰۵/۰۹/۱۶ |
+| نسخه محصول | 0.5.0 |
+| آخرین Commit و شاهد CI | کامیت فاز ۴-الف «کدینگ یونیک» — گیت محلی کامل سبز (۱۸۸ تست + سه گارد شامل گارد زبان فارسی + build، exit 0)؛ شاهد CI پس از push در کامیت «ثبت شاهد CI» ثبت می‌شود (ADR-017 بند ۴)؛ شاهدان پیشین: کامیت فاز ۳.۵ نسخه ۲ `9c71dda` — `phase3-ui` run `47788962727` و `status-sync` run `47788962665` = success؛ کامیت ضمیمه صاحب برنامه `d7fd3fb` — `phase3-ui` run `47771087737` و `status-sync` run `47771087672` = success؛ کامیت بسته تأیید بصری `f854535` — `phase3-ui` run `47769165378` و `status-sync` run `47769165400` = success |
+| وضعیت کل پروژه | فازهای ۰-۲ Implemented؛ فاز ۳ Tested + فاز ۳.۵ Implemented؛ فاز ۴-الف (کدینگ یونیک چهارسطحی با کدهای مستقل — ADR-020) Implemented با گیت ماشینی سبز (۱۸۸ تست + سه گارد + build) — بسته تأیید بصری صفحات کدینگ در `docs/phase4/screenshots/` منتشر شد و منتظر مرور صاحب برنامه است |
 
 ## وضعیت فازها (واژگان بند ۵۸)
 
@@ -16,7 +16,8 @@
 | ۱ — تحلیل نیازمندی‌ها | Implemented | اسناد `docs/phase1/` با شناسه‌های یکتا و معیار پذیرش |
 | ۲ — معماری و طراحی | Implemented | اسناد `docs/phase2/` + ۱۲ ADR |
 | ۳ — UI/UX و Design System | Tested (گیت ماشینی) + Pending (تأیید بصری) | `docs/reports/PHASE3_REPORT.md` + `frontend/` (۱۵۸ تست سبز؛ گیت کامل پس از اصلاح F-12: exit 0) — CI `phase3-ui` run `47752387087` و run `47752576202` = success؛ بسته تأیید بصری: `docs/phase3/VISUAL_CONFIRMATION.md` (۱۰ تصویر دو تم) |
-| ۴-۱۰ | Not Started | ROADMAP.md |
+| ۴-الف — کدینگ یونیک چهارسطحی | Implemented (گیت ماشینی سبز) + Pending (تأیید بصری صاحب برنامه) | [ADR-020](docs/phase2/decisions/ADR-020.md) + `docs/phase4/PHASE4_PLAN.md` + ماژول `frontend/src/lib/coding/coding.ts` + صفحات `frontend/src/pages/CodingPages.tsx` + آزمون `frontend/src/test/domain/coding.test.ts` — گیت کامل: ۱۸۸ تست + سه گارد + build (exit 0)؛ قرارداد endpoint: بخش ۷.۶ API_CONTRACTS؛ بسته تصاویر دو تم: `docs/phase4/screenshots/` |
+| ۴-ب به بعد — Backend و endpointهای واقعی | Not Started | ROADMAP.md + بخش ۷.۶ API_CONTRACTS |
 
 ## وضعیت خروجی‌های تحویل اول (۱۲ آیتم بند ۶۱)
 

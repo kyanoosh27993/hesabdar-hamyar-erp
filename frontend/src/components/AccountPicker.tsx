@@ -1,7 +1,9 @@
-// حسابدار همیار ERP — انتخابگر حساب درختی با تفصیلی (بخش ۹.۴ DESIGN_SYSTEM؛ بند ۱۱)
-// درخت کدینگ از داده نمونه؛ فقط سطوح «مجاز ثبت» (postable) قابل انتخاب؛ جستجوی زنده؛ ناوبری کیبورد.
+// حسابدار همیار ERP — انتخابگر حساب درختی با تفصیلی (بخش ۹.۴ DESIGN_SYSTEM؛ بند ۱۱ + فاز ۴-الف)
+// درخت از کدینگ یونیک store: گروه (بدون کد) → کل ۲ رقم → معین ۶ رقم مستقل → معین۲ ۷ رقم / تفصیلی ۹ رقم.
+// فقط برگ‌های «مجاز ثبت» (معینِ بی‌فرزند، معین۲، تفصیلی) قابل انتخاب‌اند؛ جستجوی زنده؛ ناوبری کیبورد.
 import { useId, useMemo, useRef, useState } from 'react'
-import { SAMPLE_ACCOUNTS, type AccountNode } from '../lib/sample/generate'
+import { useDomainStore } from '../lib/domain/store'
+import { postableLeavesOfMoin, moinOfKl, klOfGroup, type PostableLeaf } from '../lib/coding/coding'
 import { normalizeFa } from '../lib/gridquery/engine'
 import { toEnDigits } from '../lib/digits'
 import { Popover } from './ui/Popover'
@@ -13,7 +15,10 @@ export interface AccountPickerProps {
   label?: string
   /** کد حساب انتخاب‌شده — '' یعنی خالی */
   value: string
-  onChange: (code: string, name: string) => void
+  /** تفصیلی انتخاب‌شدهٔ ردیف — برای نمایش کامل انتخاب (اختیاری) */
+  tafsilValue?: string
+  /** کد و نام برگ انتخابی؛ برای برگ تفصیلی، تفصیلی به‌عنوان آرگومان سوم برمی‌گردد */
+  onChange: (code: string, name: string, tafsil?: string) => void
   disabled?: boolean
   id?: string
   errorText?: string
@@ -23,48 +28,71 @@ export interface AccountPickerProps {
 }
 
 interface TreeSlot {
-  node: AccountNode
+  key: string
+  /** کد نمایشی — گروه کد ندارد */
+  code: string
+  name: string
+  /** عمق درخت برای تورفتگی — ۰ تا ۳ */
+  depth: number
+  /** برگ مجاز ثبت — فقط این‌ها انتخاب می‌شوند */
+  leaf?: PostableLeaf
   children: TreeSlot[]
 }
 
-function buildTree(): TreeSlot[] {
-  const byCode = new Map<string, TreeSlot>()
-  for (const node of SAMPLE_ACCOUNTS) byCode.set(node.code, { node, children: [] })
+function buildTree(
+  coding: ReturnType<typeof useDomainStore.getState>['coding'],
+): TreeSlot[] {
   const roots: TreeSlot[] = []
-  for (const node of SAMPLE_ACCOUNTS) {
-    const slot = byCode.get(node.code)!
-    if (node.level === 1) {
-      roots.push(slot)
-      continue
+  for (const group of coding.groups) {
+    const groupSlot: TreeSlot = { key: `grp:${group.id}`, code: '', name: group.name, depth: 0, children: [] }
+    for (const kl of klOfGroup(coding, group.id)) {
+      const klSlot: TreeSlot = { key: `kl:${kl.code}`, code: kl.code, name: kl.name, depth: 1, children: [] }
+      for (const moin of moinOfKl(coding, kl.code)) {
+        const moinSlot: TreeSlot = { key: `moin:${moin.code}`, code: moin.code, name: moin.name, depth: 2, children: [] }
+        for (const leaf of postableLeavesOfMoin(coding, moin.code)) {
+          if (leaf.kind === 'moin') {
+            // معینِ بی‌فرزند — خودش برگ مجاز ثبت است
+            moinSlot.leaf = leaf
+            continue
+          }
+          const label =
+            leaf.kind === 'tafsili' ? `${moin.name} — ${leaf.name}` : `${moin.name} — ${leaf.name}`
+          moinSlot.children.push({
+            key: `leaf:${leaf.kind}:${leaf.tafsil ?? leaf.code}`,
+            code: leaf.kind === 'tafsili' ? tafsilCodeOf(coding, moin.code, leaf.tafsil ?? '') : leaf.code,
+            name: label,
+            depth: 3,
+            leaf,
+            children: [],
+          })
+        }
+        klSlot.children.push(moinSlot)
+      }
+      groupSlot.children.push(klSlot)
     }
-    if (node.level === 2) {
-      const parent = byCode.get(`${node.code.slice(0, 1)}000`)
-      if (parent) parent.children.push(slot)
-      else roots.push(slot)
-      continue
-    }
-    if (node.level === 3) {
-      // L3 چهاررقمی → والد = سطح دو با دو رقم اول + ۰۰ (مثال: 1101 → 1100)
-      const parent = byCode.get(`${node.code.slice(0, 2)}00`)
-      if (parent) parent.children.push(slot)
-      else roots.push(slot)
-      continue
-    }
-    // L4 شش‌رقمی → والد = سطح سه با چهار رقم اول (مثال: 110301 → 1103)
-    const parent = byCode.get(node.code.slice(0, 4))
-    if (parent) parent.children.push(slot)
-    else roots.push(slot)
+    roots.push(groupSlot)
   }
   return roots
+}
+
+/** کد ۹ رقمی تفصیلی برای نمایش در درخت */
+function tafsilCodeOf(
+  coding: ReturnType<typeof useDomainStore.getState>['coding'],
+  moinCode: string,
+  tafsilName: string,
+): string {
+  const taf = coding.tafsili.find((t) => t.moinCode === moinCode && t.name === tafsilName)
+  return taf?.code ?? ''
 }
 
 function filterTree(slots: TreeSlot[], q: string): TreeSlot[] {
   if (!q) return slots
   const out: TreeSlot[] = []
   for (const s of slots) {
-    const hit = normalizeFa(s.node.name).includes(q) || s.node.code.startsWith(toEnDigits(q))
+    const hit =
+      normalizeFa(s.name).includes(q) || (s.code !== '' && s.code.startsWith(toEnDigits(q)))
     const kids = filterTree(s.children, q)
-    if (hit || kids.length) out.push({ node: s.node, children: kids })
+    if (hit || kids.length) out.push({ ...s, children: kids })
   }
   return out
 }
@@ -74,43 +102,64 @@ function flatVisible(slots: TreeSlot[], open: Set<string>): TreeSlot[] {
   const walk = (list: TreeSlot[]) => {
     for (const s of list) {
       out.push(s)
-      if (open.has(s.node.code) && s.children.length) walk(s.children)
+      if (open.has(s.key) && s.children.length) walk(s.children)
     }
   }
   walk(slots)
   return out
 }
 
-export function AccountPicker({ label, value, onChange, disabled, id, errorText, ariaLabel, testId }: AccountPickerProps) {
+export function AccountPicker({ label, value, tafsilValue, onChange, disabled, id, errorText, ariaLabel, testId }: AccountPickerProps) {
   const autoId = useId()
   const inputId = id ?? autoId
   const anchorRef = useRef<HTMLSpanElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const coding = useDomainStore((s) => s.coding)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [openCodes, setOpenCodes] = useState<Set<string>>(() => new Set(['1000', '1100', '1101']))
+  const [openKeys, setOpenKeys] = useState<Set<string>>(() => new Set())
 
-  const tree = useMemo(() => buildTree(), [])
+  const tree = useMemo(() => buildTree(coding), [coding])
   const filtered = useMemo(() => filterTree(tree, normalizeFa(query)), [tree, query])
   // هنگام جستجو همه گروه‌های مسیرِ نتیجه خودکار باز می‌شوند (قواعد hooks — بی‌قید)
-  const allOpen = useMemo(() => new Set(SAMPLE_ACCOUNTS.map((a) => a.code)), [])
-  const effectiveOpen = query.trim() ? allOpen : openCodes
+  const allOpen = useMemo(
+    () => new Set(tree.flatMap((g) => [g.key, ...g.children.flatMap((kl) => [kl.key, ...kLeaves(kl)])])),
+    [tree],
+  )
+  const effectiveOpen = query.trim() ? allOpen : openKeys
   const visible = useMemo(() => flatVisible(filtered, effectiveOpen), [filtered, effectiveOpen])
-  const selected = SAMPLE_ACCOUNTS.find((a) => a.code === value)
+  const selected = useMemo(() => {
+    const walk = (slots: TreeSlot[]): TreeSlot | undefined => {
+      for (const s of slots) {
+        if (
+          s.leaf &&
+          s.leaf.code === value &&
+          (tafsilValue === undefined || s.leaf.tafsil === tafsilValue || (tafsilValue === '' && s.leaf.tafsil === undefined))
+        )
+          return s
+        const hit = walk(s.children)
+        if (hit) return hit
+      }
+      return undefined
+    }
+    const hit = walk(tree)
+    if (!hit || !hit.leaf) return undefined
+    return { code: hit.leaf.code, name: hit.name }
+  }, [tree, value, tafsilValue])
 
-  const toggleOpen = (code: string) => {
-    setOpenCodes((prev) => {
+  const toggleOpen = (key: string) => {
+    setOpenKeys((prev) => {
       const next = new Set(prev)
-      if (next.has(code)) next.delete(code)
-      else next.add(code)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
       return next
     })
   }
 
-  const pick = (node: AccountNode) => {
-    if (!node.postable) return
-    onChange(node.code, node.name)
+  const pick = (slot: TreeSlot) => {
+    if (!slot.leaf) return
+    onChange(slot.leaf.code, slot.leaf.name, slot.leaf.tafsil)
     setOpen(false)
     setQuery('')
   }
@@ -184,17 +233,17 @@ export function AccountPicker({ label, value, onChange, disabled, id, errorText,
             {visible.length === 0 && <p className="hd-accpick__empty">حسابی با این عبارت یافت نشد.</p>}
             {visible.map((slot) => {
               const hasKids = slot.children.length > 0
-              const isOpen = openCodes.has(slot.node.code)
-              const indent = slot.node.level - 1
+              const isOpen = effectiveOpen.has(slot.key)
+              const selectable = slot.leaf !== undefined
               return (
-                <div key={slot.node.code} className="hd-accpick__row" style={cssVars({ '--hd-acc-indent': indent })}>
+                <div key={slot.key} className="hd-accpick__row" style={cssVars({ '--hd-acc-indent': slot.depth })}>
                   {hasKids ? (
                     <button
                       type="button"
                       className="hd-accpick__toggle"
-                      aria-label={isOpen ? `بستن گروه ${slot.node.name}` : `باز کردن گروه ${slot.node.name}`}
+                      aria-label={isOpen ? `بستن گروه ${slot.name}` : `باز کردن گروه ${slot.name}`}
                       aria-expanded={isOpen}
-                      onClick={() => toggleOpen(slot.node.code)}
+                      onClick={() => toggleOpen(slot.key)}
                     >
                       {isOpen ? <IconChevronUp /> : <IconChevronDown />}
                     </button>
@@ -206,17 +255,17 @@ export function AccountPicker({ label, value, onChange, disabled, id, errorText,
                     data-acc="1"
                     className={[
                       'hd-accpick__item',
-                      slot.node.postable ? '' : 'hd-accpick__item--group',
-                      value === slot.node.code ? 'hd-accpick__item--selected' : '',
+                      selectable ? '' : 'hd-accpick__item--group',
+                      selectable && value === slot.leaf?.code ? 'hd-accpick__item--selected' : '',
                     ]
                       .filter(Boolean)
                       .join(' ')}
-                    title={slot.node.postable ? 'سطح مجاز ثبت' : 'گروه — سطح غیرقابل ثبت'}
-                    onClick={() => pick(slot.node)}
+                    title={selectable ? 'سطح مجاز ثبت' : 'گروه — سطح غیرقابل ثبت'}
+                    onClick={() => pick(slot)}
                   >
-                    <bdi className="hd-isolate hd-accpick__code">{slot.node.code}</bdi>
-                    <span className="hd-accpick__name">{slot.node.name}</span>
-                    <span className="hd-visually-hidden">{slot.node.postable ? ' — قابل ثبت' : ' — گروه'}</span>
+                    <bdi className="hd-isolate hd-accpick__code">{slot.code}</bdi>
+                    <span className="hd-accpick__name">{slot.name}</span>
+                    <span className="hd-visually-hidden">{selectable ? ' — قابل ثبت' : ' — گروه'}</span>
                   </button>
                 </div>
               )
@@ -226,4 +275,9 @@ export function AccountPicker({ label, value, onChange, disabled, id, errorText,
       </Popover>
     </span>
   )
+}
+
+/** کلیدهای همه گره‌های میانی برای بازشدن خودکار هنگام جستجو */
+function kLeaves(k: TreeSlot): string[] {
+  return k.children.flatMap((m) => [m.key, ...m.children.map((l) => l.key)])
 }

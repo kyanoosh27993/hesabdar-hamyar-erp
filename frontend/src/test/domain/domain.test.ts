@@ -6,6 +6,7 @@ import { describe, expect, it, beforeEach } from 'vitest'
 import { planSortRange } from '../../lib/domain/numbering'
 import { useDomainStore, type SaveDocInput } from '../../lib/domain/store'
 import { checkRowsNature, findGapNos, suggestNextRegNo, coveringSortedRange, effectiveNature } from '../../lib/domain/warnings'
+import { CODING_SEED } from '../../lib/coding/coding'
 import { toFaDigits } from '../../lib/digits'
 import type { Doc, FiscalYear } from '../../lib/domain/model'
 
@@ -17,8 +18,8 @@ function makeDoc(over: Partial<Doc> & Pick<Doc, 'id' | 'docNo' | 'docDate' | 're
     status: 'Draft',
     description: 'سند آزمون',
     rows: [
-      { id: 'r1', rowNo: 1, accountCode: '110101', accountName: 'صندوق', tafsil: '', costCenter: '', project: '', debit: 1000, credit: 0 },
-      { id: 'r2', rowNo: 2, accountCode: '410101', accountName: 'فروش کالای داخلی', tafsil: '', costCenter: '', project: '', debit: 0, credit: 1000 },
+      { id: 'r1', rowNo: 1, accountCode: '100001', accountName: 'صندوق', tafsil: '', costCenter: '', project: '', debit: 1000, credit: 0 },
+      { id: 'r2', rowNo: 2, accountCode: '400001', accountName: 'فروش کالا', tafsil: '', costCenter: '', project: '', debit: 0, credit: 1000 },
     ],
     sorted: false,
     preLedger: true,
@@ -83,11 +84,11 @@ describe('موتور مرتب‌سازی — planSortRange', () => {
 describe('هشدارهای مالی — warnings', () => {
   it('مغایرت ماهیت: حساب بدهکارِ ماهیت در سمت بستانکار خطا می‌دهد', () => {
     const rows = [
-      { rowNo: 1, accountCode: '110101', accountName: 'صندوق', debit: 0, credit: 500 }, // صندوق بدهکارِ ماهیت است
-      { rowNo: 2, accountCode: '410101', accountName: 'فروش کالای داخلی', debit: 0, credit: 500 }, // درآمد بستانکار — درست
-      { rowNo: 3, accountCode: '210201', accountName: 'مالیات بر ارزش افزوده', debit: 500, credit: 0 }, // ماهیت «هر دو» — درست
+      { rowNo: 1, accountCode: '100001', accountName: 'صندوق', debit: 0, credit: 500 }, // صندوق بدهکارِ ماهیت است
+      { rowNo: 2, accountCode: '400001', accountName: 'فروش کالا', debit: 0, credit: 500 }, // درآمد بستانکار — درست
+      { rowNo: 3, accountCode: '210001', accountName: 'مالیات بر ارزش افزوده', debit: 500, credit: 0 }, // ماهیت «هر دو» — درست
     ]
-    const out = checkRowsNature(rows)
+    const out = checkRowsNature(rows, CODING_SEED)
     expect(out).toHaveLength(1)
     expect(out[0]).toMatchObject({ rowNo: 1, side: 'credit', nature: 'debit' })
   })
@@ -106,8 +107,8 @@ describe('هشدارهای مالی — warnings', () => {
     const fy: FiscalYear = { id: 'fy-1405', label: '۱۴۰۵', sortedRanges: [{ from: '2026-03-21', to: '2026-06-30', sortedAt: '2026-07-01T10:00:00Z' }] }
     expect(coveringSortedRange(fy, '2026-04-10')).toBeDefined()
     expect(coveringSortedRange(fy, '2026-07-10')).toBeUndefined()
-    expect(effectiveNature('110101', { '110101': 'both' })).toBe('both')
-    expect(effectiveNature('410101', {})).toBe('credit')
+    expect(effectiveNature(CODING_SEED, '100001', { '100001': 'both' })).toBe('both')
+    expect(effectiveNature(CODING_SEED, '400001', {})).toBe('credit')
   })
 })
 
@@ -120,6 +121,8 @@ describe('Store دامنه — چرخه کامل سند', () => {
       fys: initial.fys.map((f) => ({ ...f, sortedRanges: [...f.sortedRanges] })),
       audit: [],
       accountNatureOverrides: {},
+      coding: structuredClone(CODING_SEED),
+      codingNav: { groupId: null, klCode: null, moinCode: null },
       activeFyId: 'fy-1405',
       version: initial.version,
     })
@@ -131,8 +134,8 @@ describe('Store دامنه — چرخه کامل سند', () => {
     type: 'manual',
     description: 'سند آزمونی برای چرخه',
     rows: [
-      { accountCode: '110101', accountName: 'صندوق', tafsil: '', costCenter: '', project: '', debit: 0, credit: 1000 },
-      { accountCode: '510101', accountName: 'بهای مواد مصرفی', tafsil: '', costCenter: '', project: '', debit: 1000, credit: 0 },
+      { accountCode: '100001', accountName: 'صندوق', tafsil: '', costCenter: '', project: '', debit: 0, credit: 1000 },
+      { accountCode: '500002', accountName: 'بهای مواد مصرفی', tafsil: '', costCenter: '', project: '', debit: 1000, credit: 0 },
     ],
   }
 
@@ -153,15 +156,15 @@ describe('Store دامنه — چرخه کامل سند', () => {
       description: 'شرح اصلاح‌شده',
       rows: [
         // همان ردیف‌های سند (همان شناسه) — فقط حساب و مبالغ تغییر می‌کند
-        { id: created.rows[0].id, accountCode: '110102', accountName: 'بانک ملت جاری', tafsil: '', costCenter: '', project: '', debit: 0, credit: 2500 },
-        { id: created.rows[1].id, accountCode: '510101', accountName: 'بهای مواد مصرفی', tafsil: '', costCenter: '', project: '', debit: 2500, credit: 0 },
+        { id: created.rows[0].id, accountCode: '100002', accountName: 'بانک ملت — جاری', tafsil: '', costCenter: '', project: '', debit: 0, credit: 2500 },
+        { id: created.rows[1].id, accountCode: '500002', accountName: 'بهای مواد مصرفی', tafsil: '', costCenter: '', project: '', debit: 2500, credit: 0 },
       ],
     }
     const res = useDomainStore.getState().updateDoc(created.id, updated)
     expect(res.ok).toBe(true)
     const entry = useDomainStore.getState().audit.find((e) => e.docId === created.id && e.action === 'update')!
     expect(entry.summary).toContain('حساب')
-    expect(entry.summary).toContain('از «110101 صندوق» به «110102 بانک ملت جاری»')
+    expect(entry.summary).toContain('از «100001 صندوق» به «100002 بانک ملت — جاری»')
     expect(entry.summary).toContain('مبلغ بدهکار')
     expect(entry.reversible).toBe(true)
   })
@@ -268,16 +271,16 @@ describe('Store دامنه — چرخه کامل سند', () => {
   it('سند ناتراز ذخیره نمی‌شود (نکته ایمنی مالی)', () => {
     const res = useDomainStore.getState().updateDoc('doc-none', {
       ...balancedInput,
-      rows: [{ accountCode: '110101', accountName: 'صندوق', tafsil: '', costCenter: '', project: '', debit: 500, credit: 0 }],
+      rows: [{ accountCode: '100001', accountName: 'صندوق', tafsil: '', costCenter: '', project: '', debit: 500, credit: 0 }],
     })
     expect(res.ok).toBe(false)
   })
 
   it('تغییر ماهیت حساب در کدینگ — در لاگ ثبت و در کنترل ماهیت اعمال می‌شود', () => {
-    useDomainStore.getState().setAccountNature('110101', 'both')
+    useDomainStore.getState().setAccountNature('100001', 'both')
     const entry = useDomainStore.getState().audit.find((e) => e.action === 'coding')!
-    expect(entry.summary).toContain('ماهیت حساب 110101')
+    expect(entry.summary).toContain('ماهیت حساب 100001')
     expect(entry.summary).toContain('از «بدهکار» به')
-    expect(useDomainStore.getState().accountNatureOverrides['110101']).toBe('both')
+    expect(useDomainStore.getState().accountNatureOverrides['100001']).toBe('both')
   })
 })

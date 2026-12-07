@@ -8,7 +8,25 @@ import type { Doc, DocRow, FiscalYear, SortRangeResult } from './model'
 import { planSortRange, type SortPlan } from './numbering'
 import { buildAuditEntry, describeChange, type AuditChange, type AuditEntry } from './audit'
 import type { DocStatus } from '../gridquery/actions'
-import { generateSampleDocs, getSampleJournalRows, SAMPLE_ACCOUNTS, type AccountNature } from '../sample/generate'
+import { generateSampleDocs, getSampleJournalRows } from '../sample/generate'
+import {
+  CODING_SEED,
+  codeFormatError,
+  duplicateCodeError,
+  natureOfAccount,
+  accountTitle as codingAccountTitle,
+  groupHasKl,
+  klHasMoin,
+  moinHasChildren,
+  computeClosingPlan,
+  type CodingData,
+  type AccountNature,
+  type StatementId,
+  type TempKind,
+  type TafsiliKind,
+  type BalanceRow,
+  type ClosingPlan,
+} from '../coding/coding'
 import { compareIso } from '../iso/iso'
 import { groupFa, toFaDigits } from '../digits'
 import { DOC_TYPE_LABEL, DOC_STATUS_LABEL } from '../labels'
@@ -34,6 +52,44 @@ function rowsBalanced(rows: { debit: number; credit: number }[]): boolean {
   const d = rows.reduce((a, r) => a + r.debit, 0)
   const c = rows.reduce((a, r) => a + r.credit, 0)
   return d === c && d > 0
+}
+
+// ---------- کدینگ یونیک — ورودی‌های CRUD چهارسطحی (فاز ۴-الف) ----------
+export interface CodingNav {
+  groupId: string | null
+  klCode: string | null
+  moinCode: string | null
+}
+
+export interface KlInput {
+  groupId: string
+  code: string
+  name: string
+  nature: AccountNature
+  statement: StatementId
+}
+
+export interface MoinInput {
+  klCode: string
+  code: string
+  name: string
+  nature: AccountNature
+  statement: StatementId
+  /** عضویت در گروه حساب‌های موقت و مقصد بستن — null یعنی حساب دائمی */
+  temp?: TempKind | null
+}
+
+export interface Moin2Input {
+  moinCode: string
+  code: string
+  name: string
+}
+
+export interface TafsiliInput {
+  moinCode: string
+  code: string
+  name: string
+  kind: TafsiliKind
 }
 
 function rowSummary(r: DocRow): string {
@@ -148,6 +204,29 @@ interface DomainState {
   audit: AuditEntry[]
   /** بازنویسی ماهیت حساب‌ها توسط کاربر در صفحه کدینگ — hand-of-code → ماهیت */
   accountNatureOverrides: Record<string, AccountNature>
+  /** درخت کدینگ یونیک چهارسطحی — فاز ۴-الف (گروه بدون کد ← کل ۲ رقم ← معین ۶ رقم مستقل ← معین۲ ۷ رقم / تفصیلی ۹ رقم) */
+  coding: CodingData
+  /** موقعیت drill-down کدینگ: گروه → کل → معین */
+  codingNav: CodingNav
+  openCoding: (nav: Partial<CodingNav>) => void
+  addGroup: (name: string) => OpResult
+  updateGroup: (id: string, name: string) => OpResult
+  deleteGroup: (id: string) => OpResult
+  addKl: (input: KlInput) => OpResult
+  updateKl: (id: string, patch: Partial<KlInput>) => OpResult
+  deleteKl: (code: string) => OpResult
+  addMoin: (input: MoinInput) => OpResult
+  updateMoin: (id: string, patch: Partial<MoinInput>) => OpResult
+  deleteMoin: (code: string) => OpResult
+  addMoin2: (input: Moin2Input) => OpResult
+  updateMoin2: (id: string, patch: Partial<Moin2Input>) => OpResult
+  deleteMoin2: (code: string) => OpResult
+  addTafsili: (input: TafsiliInput) => OpResult
+  updateTafsili: (id: string, patch: Partial<TafsiliInput>) => OpResult
+  deleteTafsili: (code: string) => OpResult
+  /** پیش‌نمایش سند بستن حساب‌های موقت بدون اعمال — دستور صاحب برنامه */
+  previewClosing: (fyId: string) => ClosingPlan
+  createClosingDoc: (fyId: string) => OpResult & { newDocId?: string }
   /** شمارنده نسخه — با هر تغییر داده صعود می‌کند تا Grid داده تازه بخواند */
   version: number
   setActiveFy: (fyId: string) => void
@@ -209,20 +288,59 @@ function applyStatus(
 export const useDomainStore = create<DomainState>()((set, get) => {
   const mutate = (fn: (s: DomainState) => Partial<DomainState>) => set(fn)
   const initial = buildInitialState()
+
+  /** ثبت لاگ ممیزی کدینگ — هر افزودن/ویرایش/حذف در چهارسطح کدینگ با «از چه به چه» */
+  const logCoding = (summary: string, changes: AuditChange[] = []) => {
+    mutate((s) => ({
+      version: s.version + 1,
+      audit: [
+        ...s.audit,
+        buildAuditEntry({
+          at: new Date().toISOString(),
+          user: SAMPLE_USER,
+          action: 'coding',
+          docId: 'coding',
+          docNo: 0,
+          fyId: get().activeFyId,
+          summary,
+          changes,
+        }),
+      ],
+    }))
+  }
+
+  /** مانده حساب‌ها از ردیف‌های اسناد یک سال مالی — بدهکار مثبت / بستانکار منفی */
+  const aggregateBalances = (docs: readonly Doc[]): BalanceRow[] => {
+    const map = new Map<string, BalanceRow>()
+    for (const d of docs) {
+      for (const r of d.rows) {
+        const b = map.get(r.accountCode) ?? { accountCode: r.accountCode, debit: 0, credit: 0 }
+        b.debit += r.debit
+        b.credit += r.credit
+        map.set(r.accountCode, b)
+      }
+    }
+    return [...map.values()]
+  }
+
   return {
     fys: initial.fys,
     activeFyId: 'fy-1405',
     docs: initial.docs,
     audit: [],
     accountNatureOverrides: {},
+    coding: structuredClone(CODING_SEED),
+    codingNav: { groupId: null, klCode: null, moinCode: null },
     version: 0,
+
+    openCoding: (nav) => set((s) => ({ codingNav: { ...s.codingNav, ...nav } })),
 
     setActiveFy: (fyId) => set((s) => ({ activeFyId: fyId, version: s.version + 1 })),
 
     setAccountNature: (code, nature) => {
-      const prevNature = get().accountNatureOverrides[code] ?? SAMPLE_ACCOUNTS.find((a) => a.code === code)?.nature ?? 'both'
+      const prevNature = natureOfAccount(get().coding, code, get().accountNatureOverrides)
       const now = new Date().toISOString()
-      const account = SAMPLE_ACCOUNTS.find((a) => a.code === code)
+      const account = codingAccountTitle(get().coding, code) ?? ''
       mutate((s) => ({
         accountNatureOverrides: { ...s.accountNatureOverrides, [code]: nature },
         version: s.version + 1,
@@ -235,11 +353,291 @@ export const useDomainStore = create<DomainState>()((set, get) => {
             docId: 'coding',
             docNo: 0,
             fyId: get().activeFyId,
-            summary: `ماهیت حساب ${code} ${account?.name ?? ''} از «${NATURE_LABEL[prevNature]}» به «${NATURE_LABEL[nature]}» تغییر کرد`,
+            summary: `ماهیت حساب ${code} ${account} از «${NATURE_LABEL[prevNature]}» به «${NATURE_LABEL[nature]}» تغییر کرد`,
             changes: [{ field: 'ماهیت حساب', from: NATURE_LABEL[prevNature], to: NATURE_LABEL[nature] }],
           }),
         ],
       }))
+    },
+
+    // ---------- CRUD کدینگ یونیک — گروه (بدون کد) ----------
+    addGroup: (name) => {
+      const nm = name.trim()
+      if (!nm) return { ok: false, reason: 'نام گروه الزامی است' }
+      if (get().coding.groups.some((g) => g.name === nm))
+        return { ok: false, reason: 'گروهی با این نام قبلاً ثبت شده است' }
+      const group = { id: newId('grp'), name: nm }
+      mutate((s) => ({ coding: { ...s.coding, groups: [...s.coding.groups, group] } }))
+      logCoding(`گروه حساب «${nm}» در کدینگ ثبت شد (گروه طبق استاندارد کد ندارد)`)
+      return { ok: true, message: `گروه «${nm}» ثبت شد` }
+    },
+
+    updateGroup: (id, name) => {
+      const prev = get().coding.groups.find((g) => g.id === id)
+      if (!prev) return { ok: false, reason: 'گروه یافت نشد' }
+      const nm = name.trim()
+      if (!nm) return { ok: false, reason: 'نام گروه الزامی است' }
+      if (get().coding.groups.some((g) => g.id !== id && g.name === nm))
+        return { ok: false, reason: 'گروهی با این نام قبلاً ثبت شده است' }
+      mutate((s) => ({
+        coding: { ...s.coding, groups: s.coding.groups.map((g) => (g.id === id ? { ...g, name: nm } : g)) },
+      }))
+      logCoding(`نام گروه حساب از «${prev.name}» به «${nm}» تغییر کرد`, [
+        { field: 'نام گروه', from: prev.name, to: nm },
+      ])
+      return { ok: true, message: 'نام گروه ویرایش شد' }
+    },
+
+    deleteGroup: (id) => {
+      const prev = get().coding.groups.find((g) => g.id === id)
+      if (!prev) return { ok: false, reason: 'گروه یافت نشد' }
+      if (groupHasKl(get().coding, id))
+        return { ok: false, reason: 'این گروه دارای حساب کل است — ابتدا حساب‌های کل زیرمجموعه را حذف یا منتقل کنید' }
+      mutate((s) => ({ coding: { ...s.coding, groups: s.coding.groups.filter((g) => g.id !== id) } }))
+      logCoding(`گروه حساب «${prev.name}» از کدینگ حذف شد`)
+      return { ok: true, message: `گروه «${prev.name}» حذف شد` }
+    },
+
+    // ---------- CRUD کدینگ یونیک — حساب کل (کد ۲ رقمی) ----------
+    addKl: (input) => {
+      const code = input.code.trim()
+      const fmt = codeFormatError(code, 'kl')
+      if (fmt) return { ok: false, reason: fmt }
+      const dup = duplicateCodeError(code, 'kl', get().coding.kl.map((k) => k.code))
+      if (dup) return { ok: false, reason: dup }
+      if (!get().coding.groups.some((g) => g.id === input.groupId)) return { ok: false, reason: 'گروه مبدأ یافت نشد' }
+      const nm = input.name.trim()
+      if (!nm) return { ok: false, reason: 'نام حساب کل الزامی است' }
+      const group = get().coding.groups.find((g) => g.id === input.groupId)!
+      const kl = { id: newId('kl'), groupId: input.groupId, code, name: nm, nature: input.nature, statement: input.statement }
+      mutate((s) => ({ coding: { ...s.coding, kl: [...s.coding.kl, kl] } }))
+      logCoding(`حساب کل «${code} ${nm}» با ماهیت «${NATURE_LABEL[input.nature]}» در گروه «${group.name}» ثبت شد — محل صورت مالی: ${input.statement}`)
+      return { ok: true, message: `حساب کل «${code} ${nm}» ثبت شد` }
+    },
+
+    updateKl: (id, patch) => {
+      const prev = get().coding.kl.find((k) => k.id === id)
+      if (!prev) return { ok: false, reason: 'حساب کل یافت نشد' }
+      const code = (patch.code ?? prev.code).trim()
+      const nm = (patch.name ?? prev.name).trim()
+      if (!nm) return { ok: false, reason: 'نام حساب کل الزامی است' }
+      const fmt = codeFormatError(code, 'kl')
+      if (fmt) return { ok: false, reason: fmt }
+      const others = get().coding.kl.filter((k) => k.id !== id).map((k) => k.code)
+      const dup = duplicateCodeError(code, 'kl', others)
+      if (dup) return { ok: false, reason: dup }
+      const nature = patch.nature ?? prev.nature
+      const statement = patch.statement ?? prev.statement
+      const groupId = patch.groupId ?? prev.groupId
+      mutate((s) => ({
+        coding: { ...s.coding, kl: s.coding.kl.map((k) => (k.id === id ? { ...k, code, name: nm, nature, statement, groupId } : k)) },
+      }))
+      const changes: AuditChange[] = []
+      if (prev.code !== code) changes.push({ field: 'کد حساب کل', from: prev.code, to: code })
+      if (prev.name !== nm) changes.push({ field: 'نام حساب کل', from: prev.name, to: nm })
+      if (prev.nature !== nature) changes.push({ field: 'ماهیت حساب کل', from: NATURE_LABEL[prev.nature], to: NATURE_LABEL[nature] })
+      if (prev.statement !== statement) changes.push({ field: 'محل صورت مالی', from: prev.statement, to: statement })
+      logCoding(`حساب کل «${prev.code} ${prev.name}» ویرایش شد — ${changes.map(describeChange).join('؛ ') || 'بدون تغییر محتوا'}`, changes)
+      return { ok: true, message: 'حساب کل ویرایش شد' }
+    },
+
+    deleteKl: (code) => {
+      const prev = get().coding.kl.find((k) => k.code === code)
+      if (!prev) return { ok: false, reason: 'حساب کل یافت نشد' }
+      if (klHasMoin(get().coding, code))
+        return { ok: false, reason: 'این حساب کل دارای زیرشاخه (معین) است — ابتدا معین‌های زیرمجموعه را حذف کنید' }
+      mutate((s) => ({ coding: { ...s.coding, kl: s.coding.kl.filter((k) => k.code !== code) } }))
+      logCoding(`حساب کل «${code} ${prev.name}» از کدینگ حذف شد`)
+      return { ok: true, message: `حساب کل «${code} ${prev.name}» حذف شد` }
+    },
+
+    // ---------- CRUD کدینگ یونیک — حساب معین (کد ۶ رقمی مستقل) ----------
+    addMoin: (input) => {
+      const code = input.code.trim()
+      const fmt = codeFormatError(code, 'moin')
+      if (fmt) return { ok: false, reason: fmt }
+      // کد معین مستقل است — یونیک بودن در کل سطح معین و بدون الزام هم‌پیوندی با کد کل کنترل می‌شود
+      const dup = duplicateCodeError(code, 'moin', get().coding.moin.map((m) => m.code))
+      if (dup) return { ok: false, reason: dup }
+      if (!get().coding.kl.some((k) => k.code === input.klCode)) return { ok: false, reason: 'حساب کل مبدأ یافت نشد' }
+      const nm = input.name.trim()
+      if (!nm) return { ok: false, reason: 'نام حساب معین الزامی است' }
+      const kl = get().coding.kl.find((k) => k.code === input.klCode)!
+      const moin = { id: newId('moin'), klCode: input.klCode, code, name: nm, nature: input.nature, statement: input.statement, temp: input.temp ?? undefined }
+      mutate((s) => ({ coding: { ...s.coding, moin: [...s.coding.moin, moin] } }))
+      logCoding(
+        `حساب معین «${code} ${nm}» (کد ۶ رقمی مستقل) با ماهیت «${NATURE_LABEL[input.nature]}» زیر حساب کل «${kl.code} ${kl.name}» ثبت شد${input.temp ? ' — جزو حساب‌های موقت (بسته‌شونده)' : ''}`,
+      )
+      return { ok: true, message: `حساب معین «${code} ${nm}» ثبت شد` }
+    },
+
+    updateMoin: (id, patch) => {
+      const prev = get().coding.moin.find((m) => m.id === id)
+      if (!prev) return { ok: false, reason: 'حساب معین یافت نشد' }
+      const code = (patch.code ?? prev.code).trim()
+      const nm = (patch.name ?? prev.name).trim()
+      if (!nm) return { ok: false, reason: 'نام حساب معین الزامی است' }
+      const fmt = codeFormatError(code, 'moin')
+      if (fmt) return { ok: false, reason: fmt }
+      const others = get().coding.moin.filter((m) => m.id !== id).map((m) => m.code)
+      const dup = duplicateCodeError(code, 'moin', others)
+      if (dup) return { ok: false, reason: dup }
+      const nature = patch.nature ?? prev.nature
+      const statement = patch.statement ?? prev.statement
+      const temp = patch.temp === undefined ? prev.temp : (patch.temp ?? undefined)
+      const klCode = patch.klCode ?? prev.klCode
+      mutate((s) => ({
+        coding: { ...s.coding, moin: s.coding.moin.map((m) => (m.id === id ? { ...m, code, name: nm, nature, statement, temp, klCode } : m)) },
+      }))
+      const changes: AuditChange[] = []
+      if (prev.code !== code) changes.push({ field: 'کد حساب معین', from: prev.code, to: code })
+      if (prev.name !== nm) changes.push({ field: 'نام حساب معین', from: prev.name, to: nm })
+      if (prev.nature !== nature) changes.push({ field: 'ماهیت حساب معین', from: NATURE_LABEL[prev.nature], to: NATURE_LABEL[nature] })
+      if (prev.statement !== statement) changes.push({ field: 'محل صورت مالی', from: prev.statement, to: statement })
+      if ((prev.temp ?? null) !== (temp ?? null))
+        changes.push({ field: 'عضویت حساب موقت', from: prev.temp ? 'موقت' : 'دائمی', to: temp ? 'موقت' : 'دائمی' })
+      logCoding(`حساب معین «${prev.code} ${prev.name}» ویرایش شد — ${changes.map(describeChange).join('؛ ') || 'بدون تغییر محتوا'}`, changes)
+      return { ok: true, message: 'حساب معین ویرایش شد' }
+    },
+
+    deleteMoin: (code) => {
+      const prev = get().coding.moin.find((m) => m.code === code)
+      if (!prev) return { ok: false, reason: 'حساب معین یافت نشد' }
+      if (moinHasChildren(get().coding, code))
+        return { ok: false, reason: 'این حساب معین دارای زیرشاخه (معین۲ یا تفصیلی) است — ابتدا زیرشاخه‌ها را حذف کنید' }
+      mutate((s) => ({ coding: { ...s.coding, moin: s.coding.moin.filter((m) => m.code !== code) } }))
+      logCoding(`حساب معین «${code} ${prev.name}» از کدینگ حذف شد`)
+      return { ok: true, message: `حساب معین «${code} ${prev.name}» حذف شد` }
+    },
+
+    // ---------- CRUD کدینگ یونیک — حساب معین ۲ (کد ۷ رقمی) ----------
+    addMoin2: (input) => {
+      const code = input.code.trim()
+      const fmt = codeFormatError(code, 'moin2')
+      if (fmt) return { ok: false, reason: fmt }
+      const dup = duplicateCodeError(code, 'moin2', get().coding.moin2.map((m) => m.code))
+      if (dup) return { ok: false, reason: dup }
+      if (!get().coding.moin.some((m) => m.code === input.moinCode)) return { ok: false, reason: 'حساب معین مبدأ یافت نشد' }
+      const nm = input.name.trim()
+      if (!nm) return { ok: false, reason: 'نام حساب معین ۲ الزامی است' }
+      const node = { id: newId('moin2'), moinCode: input.moinCode, code, name: nm }
+      mutate((s) => ({ coding: { ...s.coding, moin2: [...s.coding.moin2, node] } }))
+      logCoding(`حساب معین ۲ «${code} ${nm}» (کد ۷ رقمی) زیر حساب معین «${input.moinCode}» ثبت شد`)
+      return { ok: true, message: `حساب معین ۲ «${code} ${nm}» ثبت شد` }
+    },
+
+    updateMoin2: (id, patch) => {
+      const prev = get().coding.moin2.find((m) => m.id === id)
+      if (!prev) return { ok: false, reason: 'حساب معین ۲ یافت نشد' }
+      const code = (patch.code ?? prev.code).trim()
+      const nm = (patch.name ?? prev.name).trim()
+      if (!nm) return { ok: false, reason: 'نام حساب معین ۲ الزامی است' }
+      const fmt = codeFormatError(code, 'moin2')
+      if (fmt) return { ok: false, reason: fmt }
+      const others = get().coding.moin2.filter((m) => m.id !== id).map((m) => m.code)
+      const dup = duplicateCodeError(code, 'moin2', others)
+      if (dup) return { ok: false, reason: dup }
+      mutate((s) => ({
+        coding: { ...s.coding, moin2: s.coding.moin2.map((m) => (m.id === id ? { ...m, code, name: nm } : m)) },
+      }))
+      const changes: AuditChange[] = []
+      if (prev.code !== code) changes.push({ field: 'کد حساب معین ۲', from: prev.code, to: code })
+      if (prev.name !== nm) changes.push({ field: 'نام حساب معین ۲', from: prev.name, to: nm })
+      logCoding(`حساب معین ۲ «${prev.code} ${prev.name}» ویرایش شد — ${changes.map(describeChange).join('؛ ') || 'بدون تغییر محتوا'}`, changes)
+      return { ok: true, message: 'حساب معین ۲ ویرایش شد' }
+    },
+
+    deleteMoin2: (code) => {
+      const prev = get().coding.moin2.find((m) => m.code === code)
+      if (!prev) return { ok: false, reason: 'حساب معین ۲ یافت نشد' }
+      mutate((s) => ({ coding: { ...s.coding, moin2: s.coding.moin2.filter((m) => m.code !== code) } }))
+      logCoding(`حساب معین ۲ «${code} ${prev.name}» از کدینگ حذف شد`)
+      return { ok: true, message: `حساب معین ۲ «${code} ${prev.name}» حذف شد` }
+    },
+
+    // ---------- CRUD کدینگ یونیک — حساب تفصیلی (کد ۹ رقمی) ----------
+    addTafsili: (input) => {
+      const code = input.code.trim()
+      const fmt = codeFormatError(code, 'tafsili')
+      if (fmt) return { ok: false, reason: fmt }
+      const dup = duplicateCodeError(code, 'tafsili', get().coding.tafsili.map((t) => t.code))
+      if (dup) return { ok: false, reason: dup }
+      if (!get().coding.moin.some((m) => m.code === input.moinCode)) return { ok: false, reason: 'حساب معین مبدأ یافت نشد' }
+      const nm = input.name.trim()
+      if (!nm) return { ok: false, reason: 'نام حساب تفصیلی الزامی است' }
+      const node = { id: newId('taf'), moinCode: input.moinCode, code, name: nm, kind: input.kind }
+      mutate((s) => ({ coding: { ...s.coding, tafsili: [...s.coding.tafsili, node] } }))
+      logCoding(`حساب تفصیلی «${code} ${nm}» (کد ۹ رقمی) زیر حساب معین «${input.moinCode}» ثبت شد`)
+      return { ok: true, message: `حساب تفصیلی «${code} ${nm}» ثبت شد` }
+    },
+
+    updateTafsili: (id, patch) => {
+      const prev = get().coding.tafsili.find((t) => t.id === id)
+      if (!prev) return { ok: false, reason: 'حساب تفصیلی یافت نشد' }
+      const code = (patch.code ?? prev.code).trim()
+      const nm = (patch.name ?? prev.name).trim()
+      if (!nm) return { ok: false, reason: 'نام حساب تفصیلی الزامی است' }
+      const fmt = codeFormatError(code, 'tafsili')
+      if (fmt) return { ok: false, reason: fmt }
+      const others = get().coding.tafsili.filter((t) => t.id !== id).map((t) => t.code)
+      const dup = duplicateCodeError(code, 'tafsili', others)
+      if (dup) return { ok: false, reason: dup }
+      const kind = patch.kind ?? prev.kind
+      mutate((s) => ({
+        coding: { ...s.coding, tafsili: s.coding.tafsili.map((t) => (t.id === id ? { ...t, code, name: nm, kind } : t)) },
+      }))
+      const changes: AuditChange[] = []
+      if (prev.code !== code) changes.push({ field: 'کد حساب تفصیلی', from: prev.code, to: code })
+      if (prev.name !== nm) changes.push({ field: 'نام حساب تفصیلی', from: prev.name, to: nm })
+      if (prev.kind !== kind) changes.push({ field: 'نوع تفصیلی', from: prev.kind, to: kind })
+      logCoding(`حساب تفصیلی «${prev.code} ${prev.name}» ویرایش شد — ${changes.map(describeChange).join('؛ ') || 'بدون تغییر محتوا'}`, changes)
+      return { ok: true, message: 'حساب تفصیلی ویرایش شد' }
+    },
+
+    deleteTafsili: (code) => {
+      const prev = get().coding.tafsili.find((t) => t.code === code)
+      if (!prev) return { ok: false, reason: 'حساب تفصیلی یافت نشد' }
+      mutate((s) => ({ coding: { ...s.coding, tafsili: s.coding.tafsili.filter((t) => t.code !== code) } }))
+      logCoding(`حساب تفصیلی «${code} ${prev.name}» از کدینگ حذف شد`)
+      return { ok: true, message: `حساب تفصیلی «${code} ${prev.name}» حذف شد` }
+    },
+
+    // ---------- سند بستن حساب‌های موقت — پیش‌نمایش و ثبت ----------
+    previewClosing: (fyId) => {
+      const balances = aggregateBalances(get().docs.filter((d) => d.fyId === fyId))
+      return computeClosingPlan(get().coding, balances)
+    },
+
+    createClosingDoc: (fyId) => {
+      const fy = get().fys.find((f) => f.id === fyId)
+      if (!fy) return { ok: false, reason: 'سال مالی یافت نشد' }
+      const balances = aggregateBalances(get().docs.filter((d) => d.fyId === fyId))
+      const plan = computeClosingPlan(get().coding, balances)
+      if (plan.rows.length === 0)
+        return { ok: false, reason: 'هیچ حساب موقتی با مانده غیرصفر یافت نشد — ثبت سند بستن لازم نیست' }
+      const rows: SaveDocInput['rows'] = []
+      for (const r of plan.rows) {
+        // ردیف صفرکردن مانده حساب موقت
+        rows.push({ accountCode: r.tempCode, accountName: r.tempName, tafsil: '', costCenter: '', project: '', debit: r.debit, credit: r.credit })
+        // ردیف مقابل در حساب مقصد (خلاصه سود و زیان / بهای تمام‌شده کالای فروش‌رفته)
+        rows.push({ accountCode: r.targetCode, accountName: r.targetName, tafsil: '', costCenter: '', project: '', debit: r.credit, credit: r.debit })
+      }
+      const docDate = new Date().toISOString().slice(0, 10)
+      const doc = get().createDoc({
+        fyId,
+        docDate,
+        type: 'closing',
+        description: 'سند بستن حساب‌های موقت — انتقال مانده حساب‌های موقت به خلاصه سود و زیان دوره / بهای تمام‌شده کالای فروش‌رفته',
+        rows,
+      })
+      logCoding(
+        `سند بستن حساب‌های موقت شماره ${toFaDigits(doc.regNo)} با بستن ${toFaDigits(plan.rows.length)} حساب موقت ثبت شد — مقصد: خلاصه سود و زیان دوره / بهای تمام‌شده کالای فروش‌رفته`,
+      )
+      return {
+        ok: true,
+        message: `سند بستن حساب‌های موقت با شماره ${toFaDigits(doc.regNo)} ثبت شد (${toFaDigits(plan.rows.length)} حساب موقت بسته شد)`,
+        newDocId: doc.id,
+      }
     },
 
     previewSortRange: (fyId, from, to) => {

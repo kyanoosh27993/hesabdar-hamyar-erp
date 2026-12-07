@@ -835,6 +835,30 @@ components:
 
 ---
 
+## ۷.۶ قراردادهای کدینگ یونیک چهارسطحی (ADR-020 — پیاده‌سازی client در `lib/coding/` + store؛ endpoint فاز ۴)
+
+> استاندارد اصلاح‌شدهٔ صاحب برنامه ۱۴۰۵/۰۹/۱۶: گروه بدون کد ← کل ۲ رقم ← معین **۶ رقم مستقل** (بدون
+> الزام هم‌پیوندی با کد کل) ← معین۲ ۷ رقم ← تفصیلی ۹ رقم؛ یونیک بودن در هر سطح. تایپ‌های مرجع:
+> `frontend/src/lib/coding/coding.ts` (`CodingData`, `KlAccount`, `MoinAccount`, `Moin2Account`,
+> `TafsiliAccount`) — endpointها همین قرارداد را حمل می‌کنند.
+
+| endpoint | متد | کارکرد | قرارداد |
+|---|---|---|---|
+| `/api/v1/coding/tree` | GET | درخت کامل کدینگ (گروه‌ها/کل/معین/معین۲/تفصیلی) با ماهیت و محل صورت مالی | `coding.ts — CodingData` |
+| `/api/v1/coding/groups` | POST/PATCH/DELETE | افزودن/ویرایش/حذف گروه (بدون کد؛ حذف با گارد «دارای کل») | `store.ts — addGroup/updateGroup/deleteGroup` |
+| `/api/v1/coding/kl` | POST/PATCH/DELETE | CRUD حساب کل با کد ۲ رقمی یونیک + اعتبارسنجی قالب/یونیک سمت سرور | `store.ts — addKl/updateKl/deleteKl` |
+| `/api/v1/coding/moin` | POST/PATCH/DELETE | CRUD حساب معین با کد ۶ رقمی **مستقل** یونیک در کل سطح معین | `store.ts — addMoin/updateMoin/deleteMoin` |
+| `/api/v1/coding/moin2` | POST/PATCH/DELETE | CRUD حساب معین۲ با کد ۷ رقمی یونیک | `store.ts — addMoin2/updateMoin2/deleteMoin2` |
+| `/api/v1/coding/tafsili` | POST/PATCH/DELETE | CRUD حساب تفصیلی با کد ۹ رقمی یونیک + نوع شناور | `store.ts — addTafsili/updateTafsili/deleteTafsili` |
+| `/api/v1/coding/closing-preview` | GET | پیش‌نمایش بستن حساب‌های موقت: مانده هر حساب موقت + حساب مقصد (سود و زیان/بهای تمام‌شده) | `coding.ts — computeClosingPlan` |
+| `/api/v1/coding/closing-doc` | POST | ثبت سند بستن حساب‌های موقت (سند تراز با نوع closing) + لاگ | `store.ts — createClosingDoc` |
+
+نکات: همه تغییرات کدینگ باید در audit با دیف «از چه به چه» ثبت شوند؛ حذف والد دارای زیرشاخه و تکرار
+کد در هر سطح سمت سرور نیز رد می‌شود؛ معینِ دارای فرزند غیرقابل ثبت در سند است (برگ‌ها: معین بی‌فرزند/
+معین۲/تفصیلی).
+
+---
+
 ## ۸. قواعد تغییر قرارداد (دستور کنترلی + بند ۵۲)
 
 1. هر تغییر روی API، Database یا قراردادهای بین ماژول‌ها باید **قبل از اجرا** از نظر وابستگی بررسی شود؛ تعارض گزارش می‌شود و خودسرانه حل نمی‌گردد.

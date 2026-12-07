@@ -1,10 +1,11 @@
-// حسابدار همیار ERP — هشدارهای مالی فرم سند و کدینگ (فاز ۳.۵ نسخه ۲ — دستور صاحب برنامه)
+// حسابدار همیار ERP — هشدارهای مالی فرم سند و کدینگ (فاز ۳.۵ نسخه ۲ + فاز ۴-الف — دستور صاحب برنامه)
 // ۱) هشدار مغایرت ماهیت حساب: حسابی که ماهیت آن بدهکار است نباید بستانکار شود و برعکس؛ فقط حساب با ماهیت «هر دو» هر دو سمت را می‌پذیرد.
+//    ماهیت مؤثر از درخت کدینگ یونیک (کل → معین) با بازنویسی کاربر خوانده می‌شود — فاز ۴-الف.
 // ۲) هشدار شماره سند جاافتاده و پیشنهاد ثبت سند جدید با همان شماره.
 // ۳) تشخیص ثبت سند در بازه مرتب‌شده (برای هشدار پیش از ثبت و الزام مرتب‌سازی مجدد پس از آن).
 import type { Doc, FiscalYear } from './model'
-import type { AccountNature } from '../sample/generate'
-import { SAMPLE_ACCOUNTS } from '../sample/generate'
+import type { CodingData, AccountNature } from '../coding/coding'
+import { natureOfAccount } from '../coding/coding'
 import { compareIso } from '../iso/iso'
 
 export const NATURE_LABEL: Record<AccountNature, string> = {
@@ -13,9 +14,13 @@ export const NATURE_LABEL: Record<AccountNature, string> = {
   both: 'هر دو (ماهیت مرکب)',
 }
 
-/** ماهیت مؤثر حساب = بازنویسی کاربر در کدینگ، وگرنه ماهیت پیش‌فرض نمونه */
-export function effectiveNature(code: string, overrides: Readonly<Record<string, AccountNature>>): AccountNature {
-  return overrides[code] ?? SAMPLE_ACCOUNTS.find((a) => a.code === code)?.nature ?? 'both'
+/** ماهیت مؤثر حساب = بازنویسی کاربر در کدینگ، وگرنه ماهیت گره کدینگ، وگرنه ماهیت والد */
+export function effectiveNature(
+  data: CodingData,
+  code: string,
+  overrides: Readonly<Record<string, AccountNature>> = {},
+): AccountNature {
+  return natureOfAccount(data, code, overrides)
 }
 
 export interface NatureMismatch {
@@ -29,11 +34,12 @@ export interface NatureMismatch {
 /** کنترل ماهیت هر ردیف — سمت مخالف ماهیت حساب، مغایرت است (دستور صاحب برنامه بند ۲) */
 export function checkRowsNature(
   rows: { rowNo: number; accountCode: string; accountName: string; debit: number; credit: number }[],
+  data: CodingData,
   overrides: Readonly<Record<string, AccountNature>> = {},
 ): NatureMismatch[] {
   const out: NatureMismatch[] = []
   for (const r of rows) {
-    const nature = effectiveNature(r.accountCode, overrides)
+    const nature = effectiveNature(data, r.accountCode, overrides)
     if (r.debit > 0 && nature === 'credit') out.push({ rowNo: r.rowNo, accountCode: r.accountCode, accountName: r.accountName, side: 'debit', nature })
     if (r.credit > 0 && nature === 'debit') out.push({ rowNo: r.rowNo, accountCode: r.accountCode, accountName: r.accountName, side: 'credit', nature })
   }
