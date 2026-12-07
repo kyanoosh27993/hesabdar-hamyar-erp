@@ -23,8 +23,15 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     public async Task InitializeAsync()
     {
         if (string.IsNullOrWhiteSpace(Conn)) return; // skip محلی — CI اجرا می‌کند
+        // متغیرهای محیطی واقعی برای Program (Secret فقط env — SECURITY ۷.۲)؛ migrateهای اعمال‌شده
+        // در startup به‌صورت no-op اجرا می‌شوند و SeedAsync کاربر creator پایه را می‌سازد.
+        Environment.SetEnvironmentVariable("HESABDAR_DB", Conn);
+        Environment.SetEnvironmentVariable("HESABDAR_JWT_SIGNING_KEY", "it-signing-key-0123456789abcdef0123456789abcdef");
+        Environment.SetEnvironmentVariable("HESABDAR_AUDIT_HMAC_KEY", "it-audit-hmac-key");
+        Environment.SetEnvironmentVariable("HESABDAR_BOOTSTRAP_PASSWORD", "it-test-password");
+        Environment.SetEnvironmentVariable("HESABDAR_MIGRATE_ON_START", "1");
         Client = CreateClient();
-        // seed خودکار در آغاز (HESABDAR_MIGRATE_ON_START=1 در ConfigureWebHost) — ورود creator
+        // ورود creator
         var res = await Client.PostAsJsonAsync("/api/v1/auth/login", new { username = "creator", password = "it-test-password" });
         res.EnsureSuccessStatusCode();
         var body = await res.Content.ReadFromJsonAsync<JsonElement>();
@@ -35,15 +42,7 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
     protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder)
     {
-        builder.UseSetting("ASPNETCORE_ENVIRONMENT", "Development");
-        if (!string.IsNullOrWhiteSpace(Conn))
-        {
-            builder.UseSetting("HESABDAR_DB", Conn);
-            builder.UseSetting("HESABDAR_MIGRATE_ON_START", "1");
-            builder.UseSetting("HESABDAR_JWT_SIGNING_KEY", "it-signing-key-0123456789abcdef0123456789abcdef");
-            builder.UseSetting("HESABDAR_AUDIT_HMAC_KEY", "it-audit-hmac-key");
-            builder.UseSetting("HESABDAR_BOOTSTRAP_PASSWORD", "it-test-password");
-        }
+        builder.UseEnvironment("Development");
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
