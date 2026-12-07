@@ -33,6 +33,9 @@
     <ProjectReference Include="..\..\Modules\FiscalCalendar\Domain\Hesabdar.Modules.FiscalCalendar.Domain.csproj" />
     <ProjectReference Include="..\..\Modules\Currency\Application\Hesabdar.Modules.Currency.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Currency\Domain\Hesabdar.Modules.Currency.Domain.csproj" />
+    <ProjectReference Include="..\..\Modules\Currency\Infrastructure\Hesabdar.Modules.Currency.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\FiscalCalendar\Infrastructure\Hesabdar.Modules.FiscalCalendar.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\SubscriptionLicensing\Infrastructure\Hesabdar.Modules.SubscriptionLicensing.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

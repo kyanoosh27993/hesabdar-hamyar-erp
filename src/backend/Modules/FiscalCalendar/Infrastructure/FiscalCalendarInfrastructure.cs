@@ -1,8 +1,10 @@
 // حسابدار همیار ERP — Fiscal Calendar — Infrastructure: DbContext (schema «fiscal_calendar») + سرویس‌ها
+using System.Text.Json;
 using Hesabdar.Modules.FiscalCalendar.Contracts;
 using Hesabdar.Modules.FiscalCalendar.Domain;
 using Hesabdar.SharedKernel;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.Extensions.Logging;
 
 namespace Hesabdar.Modules.FiscalCalendar.Infrastructure;
@@ -22,7 +24,15 @@ public class FiscalCalendarDbContext(DbContextOptions<FiscalCalendarDbContext> o
             e.ToTable("fiscal_years");
             e.Property(x => x.Title).IsRequired();
             e.Property(x => x.Status).IsRequired();
-            e.Property(x => x.SortedRanges).HasColumnType("jsonb");
+            // بازه‌های مرتب‌شده به‌صورت JSON ذخیره می‌شود (jsonb در PostgreSQL) — سازگار با همه providerها
+            e.Property(x => x.SortedRanges).HasColumnType("jsonb")
+                .HasConversion(
+                    v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                    v => JsonSerializer.Deserialize<SortedRangeValue[]>(v, (JsonSerializerOptions?)null) ?? new SortedRangeValue[0])
+                .Metadata.SetValueComparer(new ValueComparer<SortedRangeValue[]>(
+                    (a, b) => JsonSerializer.Serialize(a, (JsonSerializerOptions?)null) == JsonSerializer.Serialize(b, (JsonSerializerOptions?)null),
+                    v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null).GetHashCode(),
+                    v => JsonSerializer.Deserialize<SortedRangeValue[]>(JsonSerializer.Serialize(v, (JsonSerializerOptions?)null), (JsonSerializerOptions?)null) ?? new SortedRangeValue[0]));
             e.HasIndex(x => new { x.CompanyId, x.Title }).IsUnique();
             e.HasIndex(x => x.TenantId);
         });

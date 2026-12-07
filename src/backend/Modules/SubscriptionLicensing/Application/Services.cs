@@ -17,22 +17,25 @@ public class EntitlementService(SubscriptionDbContext db, ILogger<EntitlementSer
     {
         if (ModuleKeys.CoreAlwaysOn.Contains(moduleCode)) return true;
         var now = DateTime.UtcNow;
-        var planModules = await db.Subscriptions
+        // طرح‌ها و لایسنس‌ها ابتدا ماده‌سازی می‌شوند (داده کوچک) — سازگار با همه providerها
+        var planModules = (await db.Subscriptions
             .Where(s => s.TenantId == tenantId && s.Status == "Active" && s.EndDate >= DateOnly.FromDateTime(now))
             .Join(db.Plans, s => s.PlanId, p => p.Id, (s, p) => p)
+            .ToListAsync(ct))
             .SelectMany(p => p.ModuleCodes)
-            .ToListAsync(ct);
+            .ToList();
         if (planModules.Contains(moduleCode))
         {
             logger.LogDebug("ماژول {Module} برای تنانت {Tenant} از اشتراک فعال است", moduleCode, tenantId);
             return true;
         }
-        var licenseModules = await db.LicenseActivations
+        var licenseModules = (await db.LicenseActivations
             .Where(l => l.TenantId == tenantId
                 && (l.Status == "Active" || l.Status == "Grace")
                 && (l.ExpiresAt == null || l.ExpiresAt >= now))
+            .ToListAsync(ct))
             .SelectMany(l => l.ModuleCodes)
-            .ToListAsync(ct);
+            .ToList();
         var allowed = licenseModules.Contains(moduleCode);
         if (!allowed) logger.LogInformation("ماژول {Module} برای تنانت {Tenant} فعال نیست — عملیات مصرف‌کننده رد می‌شود (Entitlement)", moduleCode, tenantId);
         return allowed;
@@ -41,17 +44,19 @@ public class EntitlementService(SubscriptionDbContext db, ILogger<EntitlementSer
     public async Task<IReadOnlyList<string>> ActiveModulesAsync(Guid tenantId, CancellationToken ct = default)
     {
         var now = DateTime.UtcNow;
-        var planModules = await db.Subscriptions
+        var planModules = (await db.Subscriptions
             .Where(s => s.TenantId == tenantId && s.Status == "Active" && s.EndDate >= DateOnly.FromDateTime(now))
             .Join(db.Plans, s => s.PlanId, p => p.Id, (s, p) => p)
+            .ToListAsync(ct))
             .SelectMany(p => p.ModuleCodes)
-            .ToListAsync(ct);
-        var licenseModules = await db.LicenseActivations
+            .ToList();
+        var licenseModules = (await db.LicenseActivations
             .Where(l => l.TenantId == tenantId
                 && (l.Status == "Active" || l.Status == "Grace")
                 && (l.ExpiresAt == null || l.ExpiresAt >= now))
+            .ToListAsync(ct))
             .SelectMany(l => l.ModuleCodes)
-            .ToListAsync(ct);
+            .ToList();
         return ModuleKeys.CoreAlwaysOn.Union(planModules).Union(licenseModules).Distinct().ToList();
     }
 
@@ -201,7 +206,14 @@ public class LicenseService(SubscriptionDbContext db, ITenantContext ctx, IAudit
             prev.LastVerifiedAt = now;
         }
 
-        var maxSeen = previous.Count > 0 ? previous.Max(p => p.MaxSeenTime ?? p.IssuedAt) : now;
+        // ضد clock-rollback (RSK-12): ساعت دیده‌شده در سطح تنانت فقط صعودی است؛
+        // نخستین فعال‌سازی هر تنانت با زمان صدور خودش مبنا می‌شود (لایسنس قانونی صادرشده در گذشته مجاز است).
+        var tenantMaxSeen = await db.LicenseActivations
+            .Where(l => l.TenantId == tenantId)
+            .ToListAsync(ct);
+        var maxSeen = tenantMaxSeen.Count > 0
+            ? tenantMaxSeen.Max(l => l.MaxSeenTime ?? l.IssuedAt)
+            : parsed.IssuedAt;
         if (parsed.IssuedAt < maxSeen.AddMinutes(-5))
             throw new BusinessRuleException("ERR-422-LICENSE-CLOCK",
                 "زمان صدور لایسنس از آخرین زمان ثبت‌شده سیستم عقب‌تر است — احتمال تغییر ساعت سیستم؛ لایسنس رد شد (RSK-12)");
@@ -216,7 +228,7 @@ public class LicenseService(SubscriptionDbContext db, ITenantContext ctx, IAudit
             ExpiresAt = parsed.ExpiresAt,
             GraceUntil = parsed.ExpiresAt?.AddDays(30),
             Status = "Active",
-            MaxSeenTime = parsed.ExpiresAt > maxSeen ? parsed.ExpiresAt : maxSeen,
+            MaxSeenTime = new[] { DateTime.UtcNow, maxSeen, parsed.ExpiresAt ?? DateTime.MinValue }.Max(),
             LastVerifiedAt = now,
         };
         db.LicenseActivations.Add(activation);
@@ -256,18 +268,18 @@ public class LicenseService(SubscriptionDbContext db, ITenantContext ctx, IAudit
         };
     }
 
-    internal static string Canonical(string serial, string[] modules, DateTime issuedAt, DateTime? expiresAt) =>
+    public static string Canonical(string serial, string[] modules, DateTime issuedAt, DateTime? expiresAt) =>
         $"{serial}|{string.Join(",", modules.OrderBy(m => m, StringComparer.Ordinal))}|{issuedAt:O}|{expiresAt?.ToString("O") ?? "-"}";
 
-    internal static string ComputeHmac(string canonical, string key)
+    public static string ComputeHmac(string canonical, string key)
     {
         using var h = new System.Security.Cryptography.HMACSHA256(System.Text.Encoding.UTF8.GetBytes(key));
         return Convert.ToHexString(h.ComputeHash(System.Text.Encoding.UTF8.GetBytes(canonical)));
     }
 
-    internal sealed record ParsedLicense(string Serial, string[] Modules, DateTime IssuedAt, DateTime? ExpiresAt, string Signature);
+    public sealed record ParsedLicense(string Serial, string[] Modules, DateTime IssuedAt, DateTime? ExpiresAt, string Signature);
 
-    internal static ParsedLicense ParseLicense(string json)
+    public static ParsedLicense ParseLicense(string json)
     {
         System.Text.Json.JsonDocument doc;
         try { doc = System.Text.Json.JsonDocument.Parse(json); }

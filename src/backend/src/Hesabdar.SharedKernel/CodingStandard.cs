@@ -13,8 +13,8 @@ public static class CodingStandard
     public const string LevelMoin2 = "معین ۲";
     public const string LevelTafsili = "تفصیلی";
 
-    /// <summary>قالب کد درست؟ فقط رقم با طول استاندارد همان سطح</summary>
-    public static bool IsValidFormat(string code, int len) => System.Text.RegularExpressions.Regex.IsMatch(code, $"^\\d{{{len}}}$");
+    /// <summary>قالب کد درست؟ فقط رقم لاتین با طول استاندارد همان سطح — ارقام فارسی/عربی باید پیش از آن نرمال شوند (RULES ق۱)</summary>
+    public static bool IsValidFormat(string code, int len) => System.Text.RegularExpressions.Regex.IsMatch(code, $"^[0-9]{{{len}}}$");
 
     /// <summary>پیام خطای قالب کد — فارسی؛ null یعنی درست</summary>
     public static string? FormatError(string code, int len, string levelLabel)
