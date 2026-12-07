@@ -86,6 +86,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromSeconds(30),
+            MapInboundClaims = false, // claims عیناً sub/sid/tid می‌مانند — middleware scope از همین کلیدها می‌خواند
         };
     });
 builder.Services.AddAuthorization();
