@@ -1,6 +1,6 @@
 // حسابدار همیار ERP — Universal Data Grid (مهم‌ترین جزء — بند ۳۵ + قرارداد GridQuery v1)
 // داده از آداپتور async (fetchGrid) می‌آید — کامپوننت هرگز مستقیم موتور را صدا نمی‌زند (تعویض سرور فاز ۴ بدون تغییر).
-// مرتب‌سازی سه‌حالته تک‌ستونی UI (تعارض ۸) + ۱۰ عملگر فیلتر ستونی + جستجوی سریع + kebab عملیات مجوزمحور +
+// مرتب‌سازی سه‌حالته تک‌ستونی UI (تعارض ۸) + ۱۰ عملگر فیلتر ستونی + جستجوی سریع + کلیدهای رنگی inline مجوزمحور +
 // انتخاب چند و عملیات گروهی + صفحه‌بندی + زیرجمع totals + تنظیمات ستون‌ها/فیلترهای ذخیره‌شده + CSV/چاپ + Virtual Scrolling.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
@@ -36,7 +36,6 @@ import {
   IconColumns,
   IconDownload,
   IconPrint,
-  IconKebab,
   IconEye,
   IconPencil,
   IconTrash,
@@ -76,8 +75,21 @@ const ACTION_ICON: Partial<Record<GridRowAction, typeof IconEye>> = {
   restore: IconUndo,
 }
 
-/** دستور صاحب برنامه: کلیدهای ویرایش/حذف/پرینت/لاگ مستقیم روی هر سطر — بقیه در kebab */
-const INLINE_ROW_ACTIONS: readonly GridRowAction[] = ['edit', 'delete', 'print', 'history']
+/** دستور صاحب برنامه ۱۴۰۵/۰۹/۱۶: همه کلیدهای مجاز هر سطر inline و رنگی توپر — بدون kebab */
+/** رنگ کلید هر عملیات — دستور صاحب برنامه ۱۴۰۵/۰۹/۱۶: کلیدهای رنگی توپر مطابق نمونه مرجع */
+const ACTION_TONE: Record<GridRowAction, 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'info'> = {
+  view: 'info',
+  edit: 'primary',
+  delete: 'danger',
+  print: 'secondary',
+  lock: 'warning',
+  reopen: 'warning',
+  confirm: 'success',
+  finalize: 'success',
+  copy: 'info',
+  history: 'secondary',
+  restore: 'secondary',
+}
 
 export type GridFilterType = 'text' | 'number' | 'date' | 'select'
 
@@ -587,11 +599,9 @@ export function DataGrid<TRow extends { id: string }>({
 
   /* ---------- پاپ‌اورها ---------- */
   const [filterCol, setFilterCol] = useState<string | null>(null)
-  const [menuRowId, setMenuRowId] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [savedOpen, setSavedOpen] = useState(false)
   const filterBtnRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
-  const kebabRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
   const settingsBtnRef = useRef<HTMLButtonElement>(null)
   const savedBtnRef = useRef<HTMLButtonElement>(null)
 
@@ -644,7 +654,6 @@ export function DataGrid<TRow extends { id: string }>({
     return rawValue(row, col.id)
   }
 
-  const menuRow = menuRowId ? data.find((r) => r.id === menuRowId) : undefined
   const filterColDef = filterCol ? columns.find((c) => c.id === filterCol) : undefined
 
   const isLoading = query.isLoading
@@ -939,38 +948,25 @@ export function DataGrid<TRow extends { id: string }>({
                     </div>
                   ))}
                   <div role="cell" className="hd-grid-cell hd-grid-cell--actions">
-                    {row.actions
-                      .filter((a) => INLINE_ROW_ACTIONS.includes(a))
-                      .map((a) => {
-                        const Icon = ACTION_ICON[a] ?? IconEye
-                        return (
-                          <Tooltip key={a} label={ACTION_LABEL[a]} side="bottom">
-                            <button
-                              type="button"
-                              className="hd-grid-icon-btn"
-                              aria-label={`${ACTION_LABEL[a]} ردیف ${toFaDigits(globalIdx)}`}
-                              onClick={() => onRowAction?.(row.id, a)}
-                            >
-                              <Icon />
-                            </button>
-                          </Tooltip>
-                        )
-                      })}
-                    <Tooltip label={actions.length === 0 ? 'مطابق وضعیت سند عملیاتی مجاز نیست' : 'سایر عملیات ردیف'}>
-                      <button
-                        type="button"
-                        ref={(el) => {
-                          if (el) kebabRefs.current.set(row.id, el)
-                        }}
-                        className="hd-grid-icon-btn"
-                        aria-label={`عملیات ردیف ${toFaDigits(globalIdx)}`}
-                        aria-haspopup="menu"
-                        aria-expanded={menuRowId === row.id}
-                        onClick={() => setMenuRowId((prev) => (prev === row.id ? null : row.id))}
-                      >
-                        <IconKebab />
-                      </button>
-                    </Tooltip>
+                    {/* دستور صاحب برنامه: همه کلیدهای مجاز هر سطر به‌صورت دکمه‌های رنگی توپر inline — مطابق نمونه مرجع */}
+                    {actions.map((a) => {
+                      const Icon = ACTION_ICON[a] ?? IconEye
+                      return (
+                        <Tooltip key={a} label={ACTION_LABEL[a]} side="bottom">
+                          <button
+                            type="button"
+                            className={`hd-grid-icon-btn hd-grid-icon-btn--${ACTION_TONE[a]}`}
+                            aria-label={`${ACTION_LABEL[a]} ردیف ${toFaDigits(globalIdx)}`}
+                            onClick={() => onRowAction?.(row.id, a)}
+                          >
+                            <Icon />
+                          </button>
+                        </Tooltip>
+                      )
+                    })}
+                    {actions.length === 0 && (
+                      <span className="hd-grid-actions-empty">—</span>
+                    )}
                   </div>
                 </div>
               )
@@ -1034,41 +1030,7 @@ export function DataGrid<TRow extends { id: string }>({
         </Popover>
       )}
 
-      {/* منوی kebab عملیات ردیف — مجوزمحور از actions پاسخ سرور */}
-      {menuRow && (
-        <Popover
-          open
-          onClose={() => setMenuRowId(null)}
-          anchorRef={{ current: kebabRefs.current.get(menuRow.id) ?? null }}
-          label="عملیات ردیف"
-          role="menu"
-        >
-          <div className="hd-menu" role="presentation">
-            {menuRow.actions.length === 0 && (
-              <p className="hd-theme-panel__hint">مطابق وضعیت سند عملیاتی مجاز نیست.</p>
-            )}
-            {menuRow.actions.map((a) => {
-              const Icon = ACTION_ICON[a] ?? IconEye
-              return (
-                <Tooltip key={a} label={ACTION_LABEL[a]} side="bottom">
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="hd-menu-item"
-                    onClick={() => {
-                      onRowAction?.(menuRow.id, a)
-                      setMenuRowId(null)
-                    }}
-                  >
-                    <Icon className="hd-menu-item__icon" />
-                    <span>{ACTION_LABEL[a]}</span>
-                  </button>
-                </Tooltip>
-              )
-            })}
-          </div>
-        </Popover>
-      )}
+      {/* منوی kebab حذف شد — دستور صاحب برنامه ۱۴۰۵/۰۹/۱۶: همه کلیدهای مجاز هر سطر inline و رنگی نمایش داده می‌شوند */}
 
       {/* پنل تنظیمات ستون‌ها */}
       <Popover open={settingsOpen} onClose={() => setSettingsOpen(false)} anchorRef={settingsBtnRef} label="تنظیمات ستون‌ها">

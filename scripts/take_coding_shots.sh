@@ -28,6 +28,13 @@ wait_page
 
 # ============================ تم تیره ============================
 set_theme dark
+
+# داشبورد و فهرست اسناد — تطابق نمونه مرجع صاحب برنامه (تم پویا + کلیدهای رنگی)
+shot dark-theme-01-dashboard
+goto "فهرست اسناد حسابداری"
+$AB wait 800 > /dev/null
+shot dark-theme-02-doclist
+
 goto "کدینگ حساب‌ها و سرفصل‌ها"
 shot dark-coding-01-groups
 
@@ -89,6 +96,13 @@ shot dark-coding-10-account-picker
 
 # ============================ تم روشن ============================
 set_theme light
+
+# داشبورد و فهرست اسناد — تطابق نمونه مرجع صاحب برنامه
+shot light-theme-01-dashboard
+goto "فهرست اسناد حسابداری"
+$AB wait 800 > /dev/null
+shot light-theme-02-doclist
+
 goto "کدینگ حساب‌ها و سرفصل‌ها"
 shot light-coding-01-groups
 click_row_action "دارایی‌ها" "حساب‌های کل"

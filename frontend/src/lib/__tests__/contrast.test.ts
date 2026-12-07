@@ -83,6 +83,9 @@ const PAIRS: Pair[] = [
   { name: 'light: textOnAccent/primary', fg: hex(light.textOnAccent), bg: hex(light.primary), kind: 'text' },
   // متن روی چیپ هشدار — چیپ = نقطه رنگی + متن اصلی روی سطح بی‌طرف (رنگ هرگز تنها نشانه نیست)
   { name: 'dark: bg/روی warning (متن چیپ)', fg: hex(dark.bg), bg: hex(dark.warning), kind: 'text' },
+  // قرص وضعیت توپر (دستور صاحب برنامه ۱۴۰۵/۰۹/۱۶ — تطابق نمونه مرجع): متن روی قرص توپر
+  { name: 'dark: textOnWarning/warning (قرص توپر)', fg: hex(dark.textOnWarning), bg: hex(dark.warning), kind: 'text' },
+  { name: 'light: textOnWarning/warning (قرص توپر)', fg: hex(light.textOnWarning), bg: hex(light.warning), kind: 'text' },
   // اجزا و مرزها — آستانه 3:1
   { name: 'dark: primary/bg (دکمه/لینک)', fg: hex(dark.primary), bg: hex(dark.bg), kind: 'component' },
   { name: 'light: primary/bg (دکمه/لینک)', fg: hex(light.primary), bg: hex(light.bg), kind: 'component' },
@@ -118,13 +121,11 @@ describe('گیت کنتراست WCAG 2.1 AA (بخش ۵ DESIGN_SYSTEM — ADR-015
     })
   }
 
-  it('قاعده مصرف متن ثانویه تم روشن روی سطح تخت (مستند اندازه‌گیری — Q15)', () => {
-    // اندازه‌گیری واقعی ثبت می‌شود: textSecondary تم روشن روی bg ≈ 4.38:1 < 4.5 —
-    // رنگ بند ۳۰ بدون تأیید صاحب برنامه تغییر نمی‌کند؛ قاعده مصرف: متن معمولی روی
-    // bg/bgSecondary همیشه textPrimary است؛ textSecondary فقط روی بدنه مات Grid/سطوح شیشه (≥4.5) یا
-    // به‌عنوان جزء (≥3:1). این تستِ ثبتِ اندازه‌گیری است نه مجوز تخطی.
+  it('متن ثانویه تم روشن روی سطح تخت — مستند اندازه‌گیری (Q15 + به‌روزرسانی صاحب برنامه ۱۴۰۵/۰۹/۱۶)', () => {
+    // با پالت جدید (دستور صاحب برنامه ۱۴۰۵/۰۹/۱۶) متن ثانویه تم روشن روی bg به ۴.۶۴:۱ رسید —
+    // یعنی از مرز AA متن (۴.۵) هم بالاتر است؛ قاعده مصرف پیشین (فقط روی بدنه مات) سخت‌گیرانه‌تر می‌ماند
+    // اما این تستِ ثبتِ اندازه‌گیری اکنون عبور از ۴.۵ را مستند می‌کند.
     const ratio = contrastRatio(hex(light.textSecondary), hex(light.bg))
-    expect(ratio).toBeGreaterThanOrEqual(3) // سطح جزء — با قاعده مصرف بالا
-    expect(ratio).toBeLessThan(4.5) // مستندسازی محدودیت واقعی برای گزارش فاز ۳
+    expect(ratio).toBeGreaterThanOrEqual(4.5) // مستندسازی بهبود پالت جدید
   })
 })

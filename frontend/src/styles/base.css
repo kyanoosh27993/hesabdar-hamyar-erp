@@ -20,20 +20,75 @@ body {
   font-family: 'Vazirmatn', Tahoma, 'Segoe UI', sans-serif; /* fallback مستند ADR-014 */
   font-size: var(--hd-font-body);
   line-height: var(--hd-line-height-body);
-  /* پس‌زمینه آورا — بستر درخشش گلس واقعی؛ رنگ‌ها توکن تم هستند (بدون مقدار خام) */
-  background:
-    radial-gradient(42% 38% at 88% -4%, var(--hd-color-aurora-a), transparent 62%),
-    radial-gradient(38% 34% at -6% 26%, var(--hd-color-aurora-b), transparent 58%),
-    radial-gradient(34% 30% at 58% 106%, var(--hd-color-aurora-c), transparent 60%),
-    var(--hd-color-bg);
-  background-attachment: fixed;
+  /* رنگ پایه پس‌زمینه — لایه‌های اورورا زنده روی body::before/::after (دستور صاحب برنامه ۱۴۰۵/۰۹/۱۶: تم پویا) */
+  background: var(--hd-color-bg);
   color: var(--hd-color-text-primary);
   direction: rtl;
   text-align: start;
   -webkit-font-smoothing: antialiased;
 }
 
-/* شیشه‌ای استاندارد و Strong — ماتریس بخش ۴ DESIGN_SYSTEM (نسخه گلس واقعی: blur + saturate + brightness + برق لبه) */
+/* ---------- اورورای زنده — دو لایه blob متحرک (تطابق نمونه مرجع صاحب برنامه) ---------- */
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  inset: -18%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+body::before {
+  background:
+    radial-gradient(42% 38% at 82% -6%, var(--hd-color-aurora-a), transparent 62%),
+    radial-gradient(38% 34% at -8% 30%, var(--hd-color-aurora-b), transparent 58%),
+    radial-gradient(34% 30% at 60% 108%, var(--hd-color-aurora-c), transparent 60%);
+  animation: hd-aurora-drift 26s ease-in-out infinite alternate;
+}
+
+body::after {
+  background: radial-gradient(32% 30% at 14% 82%, var(--hd-color-aurora-d), transparent 62%);
+  animation: hd-aurora-drift-rev 34s ease-in-out infinite alternate;
+}
+
+@keyframes hd-aurora-drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-2.5%, 1.5%, 0) scale(1.07) rotate(2deg);
+  }
+  100% {
+    transform: translate3d(2%, -1.5%, 0) scale(1.03) rotate(-1.5deg);
+  }
+}
+
+@keyframes hd-aurora-drift-rev {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2.5%, -1.5%, 0) scale(1.05);
+  }
+  100% {
+    transform: translate3d(-2%, 2%, 0) scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after {
+    animation: none;
+  }
+}
+
+/* حالت کاهش افکت — لایه اورورا ثابت می‌ماند (بخش ۴.۳) */
+:root[data-effects='reduced'] body::before,
+:root[data-effects='reduced'] body::after {
+  animation: none;
+}
+
+/* شیشه‌ای استاندارد و Strong — ماتریس بخش ۴ DESIGN_SYSTEM (نسخه گلس واقعی: blur + saturate + brightness + برق لبه + هاله اکسنت) */
 .hd-glass,
 .hd-glass-strong {
   border: 1px solid var(--hd-color-border);
@@ -41,6 +96,11 @@ body {
   box-shadow: var(--hd-shadow-2), inset 0 1px 0 var(--hd-color-glass-highlight);
   position: relative;
   isolation: isolate;
+}
+
+/* هاله رنگی لبه‌ها — زنده بودن شیشه مطابق نمونه مرجع صاحب برنامه */
+.hd-glass-strong {
+  box-shadow: var(--hd-shadow-2), inset 0 1px 0 var(--hd-color-glass-highlight), 0 0 var(--hd-space-6) var(--hd-color-accent-glow);
 }
 
 .hd-glass {
@@ -184,6 +244,12 @@ body {
   .hd-glass::after,
   .hd-glass-strong::before,
   .hd-glass-strong::after {
+    display: none !important;
+  }
+
+  /* لایه‌های اورورا در چاپ حذف می‌شوند */
+  body::before,
+  body::after {
     display: none !important;
   }
 

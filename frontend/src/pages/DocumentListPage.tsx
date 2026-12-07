@@ -191,7 +191,11 @@ export function DocumentListPage() {
       filterType: 'select',
       filterOptions: (Object.keys(DOC_STATUS_LABEL) as DocStatus[]).map((s) => ({ value: s, label: DOC_STATUS_LABEL[s] })),
       render: (row) => (
-        <Badge tone={STATUS_TONE[row.status]} dot={row.status !== 'Locked'} lock={row.status === 'Locked'}>
+        <Badge
+          tone={STATUS_TONE[row.status]}
+          dot={row.status !== 'Locked' && row.status !== 'Finalized'}
+          lock={row.status === 'Locked' || row.status === 'Finalized'}
+        >
           {DOC_STATUS_LABEL[row.status]}
         </Badge>
       ),

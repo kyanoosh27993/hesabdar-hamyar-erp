@@ -45,7 +45,7 @@
 | قراردادهای API | phase2/API_CONTRACTS.md | ۲ | Implemented |
 | معماری امنیت | phase2/SECURITY_ARCHITECTURE.md | ۲ | Implemented |
 | معماری استقرار | phase2/DEPLOYMENT_ARCHITECTURE.md | ۲ | Implemented |
-| ADRها (۲۰ تصمیم — از جمله ADR-016/017 حل Q01/Q17، ADR-018/019 فاز ۳.۵ و ADR-020 کدینگ یونیک) | phase2/decisions/ADR-*.md | ۲-۴ | Implemented |
+| ADRها (۲۱ تصمیم — از جمله ADR-016/017 حل Q01/Q17، ADR-018/019 فاز ۳.۵، ADR-020 کدینگ یونیک و ADR-021 تم پویا) | phase2/decisions/ADR-*.md | ۲-۴ | Implemented |
 | رجیستری مرکزی تصمیمات | DECISIONS.md | ۲-۳ | Implemented (بند ۵۱) |
 | سند Design System | phase3/DESIGN_SYSTEM.md | ۳ | Implemented — پیاده‌سازی: Tested (گیت ماشینی) |
 | برنامه تفصیلی فاز ۳ | phase3/PHASE3_PLAN.md | ۳ | Implemented — گام‌های ۱۰گانه: Tested/Pending |

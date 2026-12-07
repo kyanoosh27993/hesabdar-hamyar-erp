@@ -395,27 +395,38 @@
   align-items: center;
   gap: var(--hd-space-1);
   border-radius: var(--hd-radius-pill);
-  background: var(--hd-color-bg-secondary);
-  border: 1px solid var(--hd-color-border);
+  /* قرص توپر رنگی — دستور صاحب برنامه ۱۴۰۵/۰۹/۱۶: قرص‌های وضعیت توپر مطابق نمونه مرجع */
+  background: var(--hd-badge-tone);
+  border: 1px solid transparent;
+  color: var(--hd-color-text-on-accent);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--hd-badge-tone) 40%, transparent);
   padding-inline: var(--hd-space-2);
   padding-block: calc(var(--hd-space-1) - 1px);
   font-size: var(--hd-font-table);
-  color: var(--hd-color-text-primary);
   white-space: nowrap;
+}
+
+/* روی کهربایی متن تیره و روی «بی‌رنگ» متن زمینه — برای حفظ کنتراست (گیت ۴) */
+.hd-badge--warning {
+  color: var(--hd-color-text-on-warning);
+}
+
+.hd-badge--muted {
+  color: var(--hd-color-bg);
 }
 
 .hd-badge__dot {
   inline-size: var(--hd-doc-status-dot);
   block-size: var(--hd-doc-status-dot);
   border-radius: var(--hd-radius-pill);
-  background: var(--hd-badge-tone);
+  background: color-mix(in srgb, currentColor 85%, transparent);
   flex: none;
 }
 
 .hd-badge__icon {
   inline-size: var(--hd-space-3);
   block-size: var(--hd-space-3);
-  color: var(--hd-badge-tone);
+  color: currentColor;
 }
 
 .hd-badge__text {

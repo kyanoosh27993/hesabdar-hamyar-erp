@@ -6,39 +6,39 @@ import tokens from '../../../tokens/tokens.json'
 
 const root = resolve(import.meta.dirname, '../../..')
 
-// جدول ۳.۲ DESIGN_SYSTEM — عیناً (بند ۳۰ پرامپت مادر)
+// جدول ۳.۲ DESIGN_SYSTEM — به‌روزرسانی با دستور صاحب برنامه ۱۴۰۵/۰۹/۱۶ (تطابق تم‌ها با نمونه مرجع شیشه‌ای پویا)
 const EXPECTED_30 = {
   dark: {
-    bg: '#081426',
-    bgSecondary: '#0B1C32',
-    glass: 'rgba(25,55,90,0.62)',
-    glassStrong: 'rgba(35,75,120,0.72)',
-    border: 'rgba(160,205,255,0.28)',
-    primary: '#238BFA',
-    secondary: '#7557E8',
-    success: '#20C7A5',
-    warning: '#F4B740',
-    danger: '#F15B69',
-    info: '#35B9E8',
-    textPrimary: '#F4F8FF',
-    textSecondary: '#A9BCD5',
-    surfaceTable: 'rgba(25,55,90,0.94)',
+    bg: '#071224',
+    bgSecondary: '#0B1D3A',
+    glass: 'rgba(24,54,92,0.62)',
+    glassStrong: 'rgba(34,72,118,0.74)',
+    border: 'rgba(150,198,255,0.32)',
+    primary: '#2E9BFF',
+    secondary: '#8B5CF6',
+    success: '#12D6A2',
+    warning: '#FFB020',
+    danger: '#FF5470',
+    info: '#38C6F4',
+    textPrimary: '#F5F9FF',
+    textSecondary: '#A9BDD8',
+    surfaceTable: 'rgba(24,52,90,0.96)',
   },
   light: {
-    bg: '#EEF4FC',
-    bgSecondary: '#E5EDF8',
-    glass: 'rgba(255,255,255,0.68)',
+    bg: '#E9F1FD',
+    bgSecondary: '#DCE8FA',
+    glass: 'rgba(255,255,255,0.66)',
     glassStrong: 'rgba(255,255,255,0.86)',
-    border: 'rgba(100,135,180,0.25)',
-    primary: '#1769D2',
-    secondary: '#7557D9',
-    success: '#159B83',
-    warning: '#B77A13',
-    danger: '#D74455',
-    info: '#168BB5',
-    textPrimary: '#14253D',
-    textSecondary: '#60738C',
-    surfaceTable: 'rgba(255,255,255,0.95)',
+    border: 'rgba(120,155,200,0.30)',
+    primary: '#146FD6',
+    secondary: '#6D4FE0',
+    success: '#0B8C72',
+    warning: '#B3770C',
+    danger: '#D23B52',
+    info: '#0F84AE',
+    textPrimary: '#12233C',
+    textSecondary: '#5A6D88',
+    surfaceTable: 'rgba(255,255,255,0.96)',
   },
 }
 
@@ -113,9 +113,13 @@ describe('خروجی تولیدی tokens.css (بخش ۳.۳ — ویرایش دس
     expect(css).toContain(':root[data-theme="light"]')
   })
   it('حاوی توکن‌های کلیدی semantic', () => {
-    expect(css).toContain('--hd-color-primary: #238BFA;')
-    expect(css).toContain('--hd-color-surface-table: rgba(25,55,90,0.94);')
-    expect(css).toContain('--hd-color-surface-table-header: #0B1C32;')
+    expect(css).toContain('--hd-color-primary: #2E9BFF;')
+    expect(css).toContain('--hd-color-surface-table: rgba(24,52,90,0.96);')
+    expect(css).toContain('--hd-color-surface-table-header: #0B1D3A;')
+    // توکن‌های افزوده دستور صاحب برنامه ۱۴۰۵/۰۹/۱۶ (تم پویا + قرص‌های توپر)
+    expect(css).toContain('--hd-color-aurora-d:')
+    expect(css).toContain('--hd-color-accent-glow:')
+    expect(css).toContain('--hd-color-text-on-warning:')
   })
   it('حاوی حالت کاهش افکت توکن‌محور (بخش ۴.۳)', () => {
     expect(css).toContain(':root[data-effects="reduced"]')

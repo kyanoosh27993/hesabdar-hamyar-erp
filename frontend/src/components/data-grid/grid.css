@@ -212,7 +212,23 @@
   gap: var(--hd-space-1);
 }
 
-/* کلیدهای آیکنی مستقیم روی هر سطر (ویرایش/حذف/پرینت/لاگ + kebab — دستور صاحب برنامه) */
+/* ستون عملیات چسبان به لبه — کلیدها همیشه کامل دیده می‌شوند حتی با سرریز افقی
+   (دستور صاحب برنامه ۱۴۰۵/۰۹/۱۶: کلیدهای هر سطر دقیقاً مثل نمونه مرجع) */
+.hd-grid-cell--actions,
+.hd-grid-th.hd-grid-cell--actions {
+  position: sticky;
+  inset-inline-end: 0;
+  z-index: var(--hd-z-sticky-grid-header);
+  /* مات کامل — ستون‌های در حال عبور زیرش دیده نمی‌شوند (توکن opaque) */
+  background: var(--hd-color-bg-secondary);
+  border-inline-start: 1px solid var(--hd-color-border);
+}
+
+.hd-grid-th.hd-grid-cell--actions {
+  z-index: calc(var(--hd-z-sticky-grid-header) + 1);
+}
+
+/* کلیدهای آیکنی مستقیم روی هر سطر — همه عملیات inline و رنگی (دستور صاحب برنامه ۱۴۰۵/۰۹/۱۶) */
 .hd-grid-icon-btn {
   display: inline-flex;
   align-items: center;
@@ -225,7 +241,7 @@
   color: var(--hd-color-text-secondary);
   cursor: pointer;
   padding: 0;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease, filter 0.15s ease;
 }
 
 .hd-grid-icon-btn:hover {
@@ -237,6 +253,66 @@
 .hd-grid-icon-btn:focus-visible {
   outline: 2px solid var(--hd-color-focus-ring);
   outline-offset: 2px;
+}
+
+/* ---------- کلیدهای رنگی توپر — تطابق نمونه مرجع صاحب برنامه ---------- */
+.hd-grid-icon-btn--primary,
+.hd-grid-icon-btn--secondary,
+.hd-grid-icon-btn--success,
+.hd-grid-icon-btn--warning,
+.hd-grid-icon-btn--danger,
+.hd-grid-icon-btn--info {
+  background: var(--hd-key-tone);
+  border-color: transparent;
+  color: var(--hd-color-text-on-accent);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--hd-key-tone) 45%, transparent);
+}
+
+.hd-grid-icon-btn--primary {
+  --hd-key-tone: var(--hd-color-primary);
+}
+
+.hd-grid-icon-btn--secondary {
+  --hd-key-tone: var(--hd-color-secondary);
+}
+
+.hd-grid-icon-btn--success {
+  --hd-key-tone: var(--hd-color-success);
+}
+
+.hd-grid-icon-btn--info {
+  --hd-key-tone: var(--hd-color-info);
+}
+
+.hd-grid-icon-btn--danger {
+  --hd-key-tone: var(--hd-color-danger);
+}
+
+.hd-grid-icon-btn--warning {
+  --hd-key-tone: var(--hd-color-warning);
+  /* متن روی کلید کهربایی تیره است تا کنتراست حفظ شود (توکن textOnWarning) */
+  color: var(--hd-color-text-on-warning);
+}
+
+.hd-grid-icon-btn--primary:hover,
+.hd-grid-icon-btn--secondary:hover,
+.hd-grid-icon-btn--success:hover,
+.hd-grid-icon-btn--warning:hover,
+.hd-grid-icon-btn--danger:hover,
+.hd-grid-icon-btn--info:hover {
+  background: var(--hd-key-tone);
+  border-color: color-mix(in srgb, var(--hd-key-tone) 60%, white);
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.hd-grid-icon-btn--warning:hover {
+  color: var(--hd-color-text-on-warning);
+}
+
+.hd-grid-actions-empty {
+  color: var(--hd-color-text-secondary);
+  font-size: var(--hd-font-table);
 }
 
 /* آیکن داخل دکمه آیکنی — اندازه صریح (درس F-12) */

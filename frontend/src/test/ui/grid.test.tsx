@@ -96,24 +96,22 @@ describe('Grid — سناریوهای بند ۵۶ در مود client', () => {
     await waitFor(() => expect(screen.getByTestId('grid-counter')).toHaveTextContent('۱۱ تا ۲۰ از ۵۰۰'))
   })
 
-  it('عملیات ردیف مجوزمحور در kebab — مطابق State Machine (DEC-09)', async () => {
-    const user = userEvent.setup()
+  it('کلیدهای رنگی inline هر سطر مجوزمحور — مطابق State Machine (DEC-09) و دستور صاحب برنامه ۱۴۰۵/۰۹/۱۶', async () => {
     renderGrid()
     const rows = await waitFor(() => screen.getAllByTestId('grid-row'))
-    await user.click(within(rows[0]).getByRole('button', { name: /عملیات ردیف/ }))
-    const menu = await screen.findByRole('menu')
     const status = rows[0].getAttribute('data-status')
     expect(['Draft', 'Approved', 'Finalized', 'Locked', 'Reopened']).toContain(status)
+    const keyOf = (label: string) => within(rows[0]).queryByRole('button', { name: new RegExp(`^${label} ردیف`) })
     if (status === 'Locked') {
-      expect(within(menu).queryByText('ویرایش')).not.toBeInTheDocument()
-      expect(within(menu).queryByText('حذف')).not.toBeInTheDocument()
-      expect(within(menu).getByText('مشاهده')).toBeInTheDocument()
+      expect(keyOf('ویرایش')).not.toBeInTheDocument()
+      expect(keyOf('حذف')).not.toBeInTheDocument()
+      expect(keyOf('مشاهده')).not.toBeNull()
     } else if (status === 'Draft') {
-      expect(within(menu).getByText('ویرایش')).toBeInTheDocument()
-      expect(within(menu).getByText('حذف')).toBeInTheDocument()
+      expect(keyOf('ویرایش')).not.toBeNull()
+      expect(keyOf('حذف')).not.toBeNull()
     } else if (status === 'Finalized') {
-      expect(within(menu).queryByText('ویرایش')).not.toBeInTheDocument()
-      expect(within(menu).getByText('بازگشایی')).toBeInTheDocument() // preLedger نمونه
+      expect(keyOf('ویرایش')).toBeNull()
+      expect(keyOf('بازگشایی')).not.toBeNull() // preLedger نمونه
     }
   })
 
