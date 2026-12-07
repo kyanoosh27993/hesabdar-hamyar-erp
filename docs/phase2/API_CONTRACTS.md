@@ -814,6 +814,27 @@ components:
 
 ---
 
+## ۷.۵ قراردادهای افزوده فاز ۳.۵ (ADR-018/019 — پیاده‌سازی client در `lib/domain/`؛ endpoint فاز ۴)
+
+> این بخش افزوده ADR-018/019 است؛ تایپ‌های `frontend/src/lib/domain/` عیناً همین قرارداد را حمل می‌کنند
+> و در فاز ۴ با endpointهای ASP.NET Core جایگزین می‌شوند (بدون تغییر UI).
+
+| endpoint | متد | کارکرد | قرارداد |
+|---|---|---|---|
+| `/api/v1/documents/sort-preview` | POST | پیش‌نمایش تغییرات مرتب‌سازی بازه (بدون اعمال) — ورودی: `fyId, from, to`؛ خروجی: `SortRangeResult` + فهرست «شماره فعلی → شماره دائمی جدید» | `lib/domain/numbering.ts` — `planSortRange` |
+| `/api/v1/fiscal-years/{fyId}/sort` | POST | اعمال مرتب‌سازی بر اساس تاریخ سند + تخصیص شماره دائمی + ورودی لاگ «شماره قبلی → جدید» | `store.ts — sortRange` |
+| `/api/v1/audit-log` | GET | لاگ ریزدانه عملیات (کاربر/زمان/عملیات/سند/ریز تغییرات از→به) با فیلتر | `lib/domain/audit.ts` — `AuditEntry` |
+| `/api/v1/audit-log/{id}/rollback` | POST | بازگردانی ورودی برگشت‌پذیر با نکات ایمنی (قفل/دفاتر/تراز/شماره اشغال‌شده) | `store.ts — rollback` |
+| `/api/v1/accounts/{code}/nature` | PATCH | تنظیم ماهیت حساب (debit/credit/both) در کدینگ + لاگ | `store.ts — setAccountNature` |
+| `/api/v1/documents/{id}/copy` | POST | کپی کامل سند به سال مالی مقصد (سند موقت جدید) | `store.ts — copyDoc` |
+| `/api/v1/documents/{id}/rows-copy` | POST | کپی ردیف‌های انتخابی به سند مقصد (کنترل تراز مقصد) | `store.ts — copyRowsToDoc` |
+| `/api/v1/documents/gap-number` | GET | شماره‌های جاافتاده و پیشنهاد شماره ثبت سند جدید | `lib/domain/warnings.ts` |
+
+نکات: قواعد وضعیت (ثبت دائمی فقط برای اسناد مرتب‌شده؛ قفل فقط برای ثبت دائمی) باید سمت سرور نیز کنترل
+شود؛ بازگردانی ورودی‌های مرتب‌سازی در فاز ۵ با کنترل دفاتر باز می‌شود (ADR-019 بند ۴).
+
+---
+
 ## ۸. قواعد تغییر قرارداد (دستور کنترلی + بند ۵۲)
 
 1. هر تغییر روی API، Database یا قراردادهای بین ماژول‌ها باید **قبل از اجرا** از نظر وابستگی بررسی شود؛ تعارض گزارش می‌شود و خودسرانه حل نمی‌گردد.

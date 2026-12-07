@@ -11,6 +11,8 @@ import {
   IconFileText,
   IconPlus,
   IconChart,
+  IconBookOpen,
+  IconCheckSquare,
   IconChevronDown,
   IconChevronUp,
   IconPin,
@@ -21,6 +23,8 @@ const NAV_ICON: Partial<Record<NavId, ComponentType<SVGProps<SVGSVGElement>>>> =
   documents: IconFileText,
   'doc-new': IconPlus,
   'profit-loss': IconChart,
+  'audit-log': IconBookOpen,
+  coding: IconCheckSquare,
 }
 
 interface SidebarGroup {
@@ -32,7 +36,9 @@ interface SidebarGroup {
 const GROUPS: SidebarGroup[] = [
   { id: 'g-core', label: null, items: ['dashboard'] },
   { id: 'g-accounting', label: 'حسابداری', items: ['documents', 'doc-new'] },
-  { id: 'g-reports', label: null, items: ['profit-loss'] },
+  { id: 'g-reports', label: 'گزارش‌ها', items: ['profit-loss'] },
+  { id: 'g-audit', label: null, items: ['audit-log'] },
+  { id: 'g-coding', label: null, items: ['coding'] },
 ]
 
 export function Sidebar() {
@@ -43,7 +49,7 @@ export function Sidebar() {
   const formPermissions = useSessionStore((s) => s.formPermissions)
   const pinned = useSessionStore((s) => s.pinned)
   const togglePin = useSessionStore((s) => s.togglePin)
-  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set(['g-accounting']))
+  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set(['g-accounting', 'g-reports']))
 
   const toggleGroup = (id: string) =>
     setOpenGroups((prev) => {

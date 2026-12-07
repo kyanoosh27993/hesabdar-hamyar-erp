@@ -28,6 +28,7 @@
   gap: var(--hd-space-3);
   padding-inline: var(--hd-space-4);
   flex: none;
+  border-block-end: 1px solid var(--hd-color-border);
 }
 
 .hd-topbar__brand {
@@ -133,6 +134,34 @@
 .hd-sidebar--icon {
   inline-size: var(--hd-sidebar-width-icon);
   padding: var(--hd-space-2);
+}
+
+/* درخشش داخلی سایدبار: لبه داخلی + لکه نور قطری — در همان ::after کلاس گلس ادغام شده تا تداخل نداشته باشد */
+.hd-sidebar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(270deg, transparent calc(100% - 1px), var(--hd-color-glass-sheen)),
+    radial-gradient(40% 34% at 84% -2%, var(--hd-color-glass-sheen), transparent 58%);
+  opacity: calc(var(--hd-glass-inner-glow-alpha) + var(--hd-glass-shine-alpha));
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* آیتم فعال — pill گرادیانی با هاله نور (گلس واقعی) */
+.hd-sidebar__item[aria-current='page'] {
+  background: linear-gradient(
+    270deg,
+    color-mix(in srgb, var(--hd-color-primary) 22%, transparent),
+    color-mix(in srgb, var(--hd-color-secondary) 8%, transparent)
+  );
+  border-color: color-mix(in srgb, var(--hd-color-primary) 45%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--hd-color-glass-highlight),
+    var(--hd-shadow-1);
+  font-weight: 700;
 }
 
 .hd-sidebar__head {

@@ -73,7 +73,11 @@ const ACTION_ICON: Partial<Record<GridRowAction, typeof IconEye>> = {
   finalize: IconFinalize,
   copy: IconCopy,
   history: IconClock,
+  restore: IconUndo,
 }
+
+/** دستور صاحب برنامه: کلیدهای ویرایش/حذف/پرینت/لاگ مستقیم روی هر سطر — بقیه در kebab */
+const INLINE_ROW_ACTIONS: readonly GridRowAction[] = ['edit', 'delete', 'print', 'history']
 
 export type GridFilterType = 'text' | 'number' | 'date' | 'select'
 
@@ -113,6 +117,8 @@ export interface DataGridProps<TRow extends { id: string }> {
   rowStatus?: (row: TRow) => { key: string; tone: HdTone } | undefined
   testId?: string
   initialPageSize?: number
+  /** نسخه داده — با تغییر، کوئری Grid تازه می‌شود (همگامی با store دامنه — فاز ۳.۵) */
+  queryEpoch?: string | number
 }
 
 const PAGE_SIZES = [10, 25, 50, 100]
@@ -419,6 +425,7 @@ export function DataGrid<TRow extends { id: string }>({
   rowStatus,
   testId,
   initialPageSize = 25,
+  queryEpoch,
 }: DataGridProps<TRow>) {
   const unit = useSessionStore((s) => s.moneyUnit)
   const density = useThemeStore((s) => s.density)
@@ -474,7 +481,7 @@ export function DataGrid<TRow extends { id: string }>({
   )
 
   const query = useQuery({
-    queryKey: ['hd-grid', settingsKey, request],
+    queryKey: ['hd-grid', settingsKey, request, queryEpoch ?? 'static'],
     queryFn: () => fetchGrid(request),
     placeholderData: keepPreviousData,
   })
@@ -506,7 +513,7 @@ export function DataGrid<TRow extends { id: string }>({
       if (c.money || c.numeric) return `minmax(calc(var(--hd-space-12) + var(--hd-space-6)), ${widthOf(c)}px)`
       return `${widthOf(c)}px`
     })
-    return `var(--hd-space-6) ${parts.join(' ')} var(--hd-button-height-sm)`
+    return `var(--hd-space-6) ${parts.join(' ')} var(--hd-layout-grid-actions-width-px)`
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderedColumns, settings])
 
@@ -884,8 +891,10 @@ export function DataGrid<TRow extends { id: string }>({
             role="rowgroup"
             aria-label="ردیف‌های جدول"
             className="hd-grid-scroll"
-            style={cssVars({ blockSize: `${Math.max(totalSize, 0)}px` })}
           >
+            {/* F-13: بدنه مجازی با position:relative — ردیف‌های absolute باید داخل همین کانتینر لنگر شوند؛
+                در غیر این صورت به viewport لنگر می‌شوند و جدول از ساختار خارج می‌شود (شاهد: تصویر فهرست اسناد). */}
+            <div className="hd-grid-body" style={cssVars({ blockSize: `${Math.max(totalSize, 0)}px` })}>
             {vItems.map((vr) => {
               const row = tableRows[vr.index]?.original as (TRow & { actions: GridRowAction[] }) | undefined
               if (!row) return null
@@ -930,13 +939,30 @@ export function DataGrid<TRow extends { id: string }>({
                     </div>
                   ))}
                   <div role="cell" className="hd-grid-cell hd-grid-cell--actions">
-                    <Tooltip label={actions.length === 0 ? 'مطابق وضعیت سند عملیاتی مجاز نیست' : 'عملیات ردیف'}>
+                    {row.actions
+                      .filter((a) => INLINE_ROW_ACTIONS.includes(a))
+                      .map((a) => {
+                        const Icon = ACTION_ICON[a] ?? IconEye
+                        return (
+                          <Tooltip key={a} label={ACTION_LABEL[a]} side="bottom">
+                            <button
+                              type="button"
+                              className="hd-grid-icon-btn"
+                              aria-label={`${ACTION_LABEL[a]} ردیف ${toFaDigits(globalIdx)}`}
+                              onClick={() => onRowAction?.(row.id, a)}
+                            >
+                              <Icon />
+                            </button>
+                          </Tooltip>
+                        )
+                      })}
+                    <Tooltip label={actions.length === 0 ? 'مطابق وضعیت سند عملیاتی مجاز نیست' : 'سایر عملیات ردیف'}>
                       <button
                         type="button"
                         ref={(el) => {
                           if (el) kebabRefs.current.set(row.id, el)
                         }}
-                        className="hd-icon-btn"
+                        className="hd-grid-icon-btn"
                         aria-label={`عملیات ردیف ${toFaDigits(globalIdx)}`}
                         aria-haspopup="menu"
                         aria-expanded={menuRowId === row.id}
@@ -949,6 +975,7 @@ export function DataGrid<TRow extends { id: string }>({
                 </div>
               )
             })}
+            </div>
           </div>
         </div>
       )}

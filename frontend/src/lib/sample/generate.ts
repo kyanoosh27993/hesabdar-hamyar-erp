@@ -101,51 +101,57 @@ export function computeSampleDocActions(doc: DocListRow): GridRowAction[] {
 }
 
 // ---------- کدینگ حساب (نمونه) ----------
+/** ماهیت حساب — دستور صاحب برنامه: در زمان تعریف کدینگ و سرفصل‌ها قابل تنظیم است؛
+ *  فقط حساب با ماهیت «هر دو» مجاز به ثبت هم بدهکار و هم بستانکار است */
+export type AccountNature = 'debit' | 'credit' | 'both'
+
 export interface AccountNode {
   code: string
   name: string
   level: 1 | 2 | 3 | 4
   postable: boolean
+  /** ماهیت پیش‌فرض حساب — بازنویسی کاربر در store دامنه نگه داشته می‌شود */
+  nature: AccountNature
 }
 
 /** کدینگ چهارسطحی نمونه (بند ۱۱) — فقط سطوح «مجاز ثبت» قابل انتخاب در فرم سند */
 export const SAMPLE_ACCOUNTS: AccountNode[] = [
-  { code: '1000', name: 'دارایی‌ها', level: 1, postable: false },
-  { code: '1100', name: 'دارایی جاری', level: 2, postable: false },
-  { code: '1101', name: 'موجودی نقد و بانک', level: 3, postable: false },
-  { code: '110101', name: 'صندوق', level: 4, postable: true },
-  { code: '110102', name: 'بانک ملت جاری', level: 4, postable: true },
-  { code: '110103', name: 'بانک سامان جاری', level: 4, postable: true },
-  { code: '1102', name: 'حساب‌های دریافتنی تجاری', level: 3, postable: false },
-  { code: '110201', name: 'اشخاص — فروشگاه امین', level: 4, postable: true },
-  { code: '110202', name: 'اشخاص — شرکت پارس تجهیز', level: 4, postable: true },
-  { code: '1103', name: 'موجودی مواد و کالا', level: 3, postable: false },
-  { code: '110301', name: 'مواد اولیه', level: 4, postable: true },
-  { code: '110302', name: 'کالای فروش‌رفته در انبار', level: 4, postable: true },
-  { code: '2000', name: 'بدهی‌ها', level: 1, postable: false },
-  { code: '2100', name: 'بدهی جاری', level: 2, postable: false },
-  { code: '2101', name: 'حساب‌های پرداختنی تجاری', level: 3, postable: false },
-  { code: '210101', name: 'اشخاص — آریا صنعت', level: 4, postable: true },
-  { code: '210102', name: 'اشخاص — شرکت بهسان', level: 4, postable: true },
-  { code: '2102', name: 'مالیات و عوارض', level: 3, postable: false },
-  { code: '210201', name: 'مالیات بر ارزش افزوده', level: 4, postable: true },
-  { code: '4000', name: 'درآمدها', level: 1, postable: false },
-  { code: '4100', name: 'درآمد عملیاتی', level: 2, postable: false },
-  { code: '4101', name: 'درآمد فروش کالا', level: 3, postable: false },
-  { code: '410101', name: 'فروش کالای داخلی', level: 4, postable: true },
-  { code: '4102', name: 'درآمد خدمات', level: 3, postable: false },
-  { code: '410201', name: 'درآمد خدمات پشتیبانی', level: 4, postable: true },
-  { code: '5000', name: 'هزینه‌ها', level: 1, postable: false },
-  { code: '5100', name: 'بهای تمام‌شده', level: 2, postable: false },
-  { code: '5101', name: 'قیمت تمام‌شده کالای فروش‌رفته', level: 3, postable: false },
-  { code: '510101', name: 'بهای مواد مصرفی', level: 4, postable: true },
-  { code: '5200', name: 'هزینه‌های عمومی و اداری', level: 2, postable: false },
-  { code: '5201', name: 'هزینه‌های کارکنان', level: 3, postable: false },
-  { code: '520101', name: 'حقوق و دستمزد', level: 4, postable: true },
-  { code: '5202', name: 'هزینه‌های اداری', level: 3, postable: false },
-  { code: '520201', name: 'اجاره', level: 4, postable: true },
-  { code: '520202', name: 'آب، برق، گاز و تلفن', level: 4, postable: true },
-  { code: '520203', name: 'ایاب و ذهاب', level: 4, postable: true },
+  { code: '1000', name: 'دارایی‌ها', level: 1, postable: false, nature: 'debit' },
+  { code: '1100', name: 'دارایی جاری', level: 2, postable: false, nature: 'debit' },
+  { code: '1101', name: 'موجودی نقد و بانک', level: 3, postable: false, nature: 'debit' },
+  { code: '110101', name: 'صندوق', level: 4, postable: true, nature: 'debit' },
+  { code: '110102', name: 'بانک ملت جاری', level: 4, postable: true, nature: 'debit' },
+  { code: '110103', name: 'بانک سامان جاری', level: 4, postable: true, nature: 'debit' },
+  { code: '1102', name: 'حساب‌های دریافتنی تجاری', level: 3, postable: false, nature: 'debit' },
+  { code: '110201', name: 'اشخاص — فروشگاه امین', level: 4, postable: true, nature: 'debit' },
+  { code: '110202', name: 'اشخاص — شرکت پارس تجهیز', level: 4, postable: true, nature: 'debit' },
+  { code: '1103', name: 'موجودی مواد و کالا', level: 3, postable: false, nature: 'debit' },
+  { code: '110301', name: 'مواد اولیه', level: 4, postable: true, nature: 'debit' },
+  { code: '110302', name: 'کالای فروش‌رفته در انبار', level: 4, postable: true, nature: 'debit' },
+  { code: '2000', name: 'بدهی‌ها', level: 1, postable: false, nature: 'credit' },
+  { code: '2100', name: 'بدهی جاری', level: 2, postable: false, nature: 'credit' },
+  { code: '2101', name: 'حساب‌های پرداختنی تجاری', level: 3, postable: false, nature: 'credit' },
+  { code: '210101', name: 'اشخاص — آریا صنعت', level: 4, postable: true, nature: 'credit' },
+  { code: '210102', name: 'اشخاص — شرکت بهسان', level: 4, postable: true, nature: 'credit' },
+  { code: '2102', name: 'مالیات و عوارض', level: 3, postable: false, nature: 'credit' },
+  { code: '210201', name: 'مالیات بر ارزش افزوده', level: 4, postable: true, nature: 'both' },
+  { code: '4000', name: 'درآمدها', level: 1, postable: false, nature: 'credit' },
+  { code: '4100', name: 'درآمد عملیاتی', level: 2, postable: false, nature: 'credit' },
+  { code: '4101', name: 'درآمد فروش کالا', level: 3, postable: false, nature: 'credit' },
+  { code: '410101', name: 'فروش کالای داخلی', level: 4, postable: true, nature: 'credit' },
+  { code: '4102', name: 'درآمد خدمات', level: 3, postable: false, nature: 'credit' },
+  { code: '410201', name: 'درآمد خدمات پشتیبانی', level: 4, postable: true, nature: 'credit' },
+  { code: '5000', name: 'هزینه‌ها', level: 1, postable: false, nature: 'debit' },
+  { code: '5100', name: 'بهای تمام‌شده', level: 2, postable: false, nature: 'debit' },
+  { code: '5101', name: 'قیمت تمام‌شده کالای فروش‌رفته', level: 3, postable: false, nature: 'debit' },
+  { code: '510101', name: 'بهای مواد مصرفی', level: 4, postable: true, nature: 'debit' },
+  { code: '5200', name: 'هزینه‌های عمومی و اداری', level: 2, postable: false, nature: 'debit' },
+  { code: '5201', name: 'هزینه‌های کارکنان', level: 3, postable: false, nature: 'debit' },
+  { code: '520101', name: 'حقوق و دستمزد', level: 4, postable: true, nature: 'debit' },
+  { code: '5202', name: 'هزینه‌های اداری', level: 3, postable: false, nature: 'debit' },
+  { code: '520201', name: 'اجاره', level: 4, postable: true, nature: 'debit' },
+  { code: '520202', name: 'آب، برق، گاز و تلفن', level: 4, postable: true, nature: 'debit' },
+  { code: '520203', name: 'ایاب و ذهاب', level: 4, postable: true, nature: 'debit' },
 ]
 
 export const SAMPLE_TAFSILI = [

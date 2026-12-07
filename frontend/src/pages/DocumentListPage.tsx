@@ -1,19 +1,23 @@
-// حسابدار همیار ERP — صفحه مرجع ۲: فهرست اسناد حسابداری (گام ۸ بند ۶۲؛ بند ۳۸)
-// Grid کامل روی قرارداد GridQuery v1 با داده نمونه برچسب‌دار؛ وضعیت ردیف مطابق نگاشت DESIGN_SYSTEM بخش ۳.۴.
-import { useMemo } from 'react'
+// حسابدار همیار ERP — صفحه مرجع ۲: فهرست اسناد حسابداری (فاز ۳.۵ — اتصال به store دامنه)
+// کلیدهای مستقیم هر سطر (ویرایش/حذف/چاپ/تاریخچه/قفل/کپی)، سال مالی، مرتب‌سازی بازه‌ای و
+// نگاشت وضعیت مطابق DESIGN_SYSTEM بخش ۳.۴؛ داده از store دامنه (نسخه‌دار — UI-Sample-Data).
+import { useMemo, useState } from 'react'
 import { DataGrid, type GridColumn } from '../components/data-grid/DataGrid'
 import { createGridSource } from '../components/data-grid/gridQueryAdapter'
-import { computeSampleDocActions, type DocListRow } from '../lib/sample/generate'
-import { generateSampleDocs } from '../lib/sample/generate'
+import { useDomainStore } from '../lib/domain/store'
+import { computeRowActions, type DocStatus } from '../lib/gridquery/actions'
+import type { GridRowAction } from '../lib/gridquery/types'
+import type { Doc } from '../lib/domain/model'
 import { DOC_STATUS_LABEL, DOC_TYPE_LABEL, ACTION_LABEL } from '../lib/labels'
-import type { DocStatus } from '../lib/gridquery/actions'
 import { formatJalali } from '../lib/calendar/service'
 import { toFaDigits } from '../lib/digits'
 import { useSessionStore, type ToastType } from '../store/session'
 import { PageFrame } from '../app/Workspace'
 import { Badge, type HdTone } from '../components/ui/Badge'
-
-const DOCS = generateSampleDocs()
+import { Button } from '../components/ui/Button'
+import { Select } from '../components/ui/Select'
+import { Modal } from '../components/ui/Modal'
+import { SortDocsModal, CopyDocModal } from '../components/domain/modals'
 
 /** نگاشت وضعیت State Machine (DEC-09) به رنگ semantic — عیناً بخش ۳.۴ DESIGN_SYSTEM */
 const STATUS_TONE: Record<DocStatus, HdTone> = {
@@ -24,62 +28,152 @@ const STATUS_TONE: Record<DocStatus, HdTone> = {
   Reopened: 'secondary',
 }
 
-const DOC_TYPE_OPTIONS = Object.entries(DOC_TYPE_LABEL).map(([value, label]) => ({ value, label }))
-
 export function DocumentListPage() {
+  const docs = useDomainStore((s) => s.docs)
+  const fys = useDomainStore((s) => s.fys)
+  const activeFyId = useDomainStore((s) => s.activeFyId)
+  const setActiveFy = useDomainStore((s) => s.setActiveFy)
+  const version = useDomainStore((s) => s.version)
+  const deleteDoc = useDomainStore((s) => s.deleteDoc)
+  const confirmDoc = useDomainStore((s) => s.confirmDoc)
+  const finalizeDoc = useDomainStore((s) => s.finalizeDoc)
+  const lockDoc = useDomainStore((s) => s.lockDoc)
+  const reopenDoc = useDomainStore((s) => s.reopenDoc)
+
   const openDoc = useSessionStore((s) => s.openDoc)
+  const openDocForEdit = useSessionStore((s) => s.openDocForEdit)
+  const navigate = useSessionStore((s) => s.navigate)
   const pushToast = useSessionStore((s) => s.pushToast)
 
-  const fetchGrid = useMemo(() => createGridSource<DocListRow>(DOCS, { computeActions: computeSampleDocActions }), [])
+  const [sortOpen, setSortOpen] = useState(false)
+  const [copySourceId, setCopySourceId] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Doc | null>(null)
+  /** سندی که پس از مرتب‌سازی باید دائمی شود (گارد sort-required) */
+  const [pendingFinalizeId, setPendingFinalizeId] = useState<string | null>(null)
+  const [suggestedToDate, setSuggestedToDate] = useState<string | undefined>(undefined)
 
-  const onRowAction = (id: string, action: string) => {
-    if (action === 'view') {
-      openDoc(id)
-      return
+  const fyDocs = useMemo(() => docs.filter((d) => d.fyId === activeFyId), [docs, activeFyId])
+
+  const computeActions = useMemo(
+    () =>
+      (row: Doc): GridRowAction[] =>
+        computeRowActions(row.status, useSessionStore.getState().rowPermissions, { preLedger: row.preLedger, sorted: row.sorted }),
+    [],
+  )
+
+  const toast = (type: ToastType, title: string, message?: string) => pushToast({ type, title, message })
+
+  const runAction = (id: string, action: GridRowAction) => {
+    const doc = docs.find((d) => d.id === id)
+    if (!doc) return
+    switch (action) {
+      case 'view':
+        openDoc(id)
+        return
+      case 'edit':
+        openDocForEdit(id)
+        return
+      case 'delete':
+        setDeleteTarget(doc)
+        return
+      case 'confirm': {
+        const res = confirmDoc(id)
+        toast(res.ok ? 'success' : 'warning', res.ok ? 'سند تأیید شد' : 'تأیید ممکن نیست', res.ok ? res.message : res.reason)
+        return
+      }
+      case 'finalize': {
+        const res = finalizeDoc(id)
+        if (res.ok) {
+          toast('success', 'سند به ثبت دائمی رسید', res.message)
+          return
+        }
+        if (res.reason === 'sort-required') {
+          // دستور صاحب برنامه: ابتدا مرتب‌سازی مجدد بازه تا تاریخ سند، سپس ثبت دائمی
+          setSuggestedToDate(doc.docDate)
+          setPendingFinalizeId(id)
+          setSortOpen(true)
+          toast('info', 'مرتب‌سازی پیش‌نیاز ثبت دائمی است', 'ابتدا مرتب‌سازی اسناد تا تاریخ سند انجام شود؛ سپس سند دائمی می‌شود.')
+          return
+        }
+        toast('warning', 'ثبت دائمی ممکن نیست', res.reason)
+        return
+      }
+      case 'lock': {
+        const res = lockDoc(id)
+        toast(res.ok ? 'success' : 'warning', res.ok ? 'سند قفل شد' : 'قفل ممکن نیست', res.ok ? res.message : res.reason)
+        return
+      }
+      case 'reopen': {
+        const res = reopenDoc(id)
+        toast(res.ok ? 'success' : 'warning', res.ok ? 'سند بازگشایی شد' : 'بازگشایی ممکن نیست', res.ok ? res.message : res.reason)
+        return
+      }
+      case 'copy':
+        setCopySourceId(id)
+        return
+      case 'print':
+        toast('info', `چاپ سند ${toFaDigits(doc.docNo)}`, 'پیش‌نمایش چاپ در صفحه مشاهده سند با داده کامل ارائه می‌شود.')
+        openDoc(id)
+        return
+      case 'history':
+        navigate('audit-log')
+        toast('info', 'لاگ تغییرات', `تاریخچه کامل عملیات در صفحه «لاگ تغییرات و بازگردانی» — جستجو با شماره سند ${toFaDigits(doc.docNo)}.`)
+        return
+      default:
+        toast('info', `${ACTION_LABEL[action]} — سند ${toFaDigits(doc.docNo)}`)
     }
-    // منطق واقعی عملیات (تأیید/قطعی/چاپ سرور) Pending تا فاز ۵ — اعلان صادقانه
-    const type: ToastType = action === 'delete' ? 'warning' : 'info'
-    pushToast({
-      type,
-      title: `${ACTION_LABEL[action as never] ?? action} — سند ${id.slice(0, 8)}`,
-      message: 'در فاز ۳ عملکرد نمایشی با داده نمونه است؛ منطق مالی واقعی Pending تا فاز ۵.',
-    })
   }
 
-  const columns: GridColumn<DocListRow>[] = [
+  type DocRowTotal = Doc & { total_debit: number; total_credit: number }
+
+  const columns: GridColumn<DocRowTotal>[] = [
     {
-      id: 'doc_no',
-      label: 'شماره سند',
-      widthPx: 120,
+      id: 'docNo',
+      label: 'شماره سند (دائمی)',
+      widthPx: 140,
       sortable: true,
       render: (row) => (
-        <bdi className="hd-isolate hd-tabular" title="شماره سند از سرویس شماره‌گذاری (نمونه)">
-          {row.doc_no}
+        <bdi className="hd-isolate hd-tabular" title={row.sorted ? 'شماره دائمی پس از مرتب‌سازی' : 'شماره ثبت موقت — پس از مرتب‌سازی دائمی می‌شود'}>
+          {row.docNo}
         </bdi>
       ),
-      csvValue: (row) => String(row.doc_no),
+      csvValue: (row) => String(row.docNo),
     },
     {
-      id: 'doc_date',
-      label: 'تاریخ',
+      id: 'regNo',
+      label: 'شماره ثبت',
+      widthPx: 110,
+      sortable: true,
+      render: (row) => <bdi className="hd-isolate hd-tabular">{row.regNo}</bdi>,
+      csvValue: (row) => String(row.regNo),
+    },
+    {
+      id: 'docDate',
+      label: 'تاریخ سند',
       widthPx: 120,
       sortable: true,
       filterable: true,
       filterType: 'date',
-      render: (row) => formatJalali(row.doc_date),
+      render: (row) => formatJalali(row.docDate),
       csvIsoDate: true,
     },
     {
-      id: 'doc_type',
+      id: 'type',
       label: 'نوع سند',
-      widthPx: 130,
+      widthPx: 120,
       sortable: true,
       filterable: true,
       filterType: 'select',
-      filterOptions: DOC_TYPE_OPTIONS,
-      render: (row) => DOC_TYPE_LABEL[row.doc_type] ?? row.doc_type,
+      filterOptions: Object.entries(DOC_TYPE_LABEL).map(([value, label]) => ({ value, label })),
+      render: (row) => DOC_TYPE_LABEL[row.type] ?? row.type,
     },
-    { id: 'description', label: 'شرح سند', sortable: true, filterable: true, filterType: 'text' },
+    {
+      id: 'description',
+      label: 'شرح سند',
+      sortable: true,
+      filterable: true,
+      filterType: 'text',
+    },
     {
       id: 'status',
       label: 'وضعیت',
@@ -101,8 +195,7 @@ export function DocumentListPage() {
       numeric: true,
       money: true,
       sortable: true,
-      filterable: true,
-      filterType: 'number',
+      csvValue: (row) => String(row.rows.reduce((a, r) => a + r.debit, 0)),
     },
     {
       id: 'total_credit',
@@ -111,10 +204,24 @@ export function DocumentListPage() {
       numeric: true,
       money: true,
       sortable: true,
-      filterable: true,
-      filterType: 'number',
+      csvValue: (row) => String(row.rows.reduce((a, r) => a + r.credit, 0)),
     },
   ]
+
+  // مقادیر محاسباتی بدهکار/بستانکار از ردیف‌های واقعی سند (Grid روی فیلد مشتق کار می‌کند)
+  const fyDocsWithTotals: DocRowTotal[] = useMemo(
+    () =>
+      fyDocs.map((d) => ({
+        ...d,
+        total_debit: d.rows.reduce((a, r) => a + r.debit, 0),
+        total_credit: d.rows.reduce((a, r) => a + r.credit, 0),
+      })),
+    [fyDocs],
+  )
+
+  const fetchGrid = useMemo(() => createGridSource<DocRowTotal>(fyDocsWithTotals, { computeActions }), [fyDocsWithTotals, computeActions])
+
+  const deleteTargetWithTotals = deleteTarget ? fyDocsWithTotals.find((d) => d.id === deleteTarget.id) ?? deleteTarget : null
 
   return (
     <PageFrame
@@ -122,31 +229,93 @@ export function DocumentListPage() {
       title="فهرست اسناد حسابداری"
       contentLabel="فهرست اسناد حسابداری — داده نمونه"
       toolbar={
-        <span className="hd-toolbar__note">داده نمونه برچسب‌دار — عملکرد واقعی Grid بر مبنای قرارداد GridQuery v1</span>
+        <>
+          <Select
+            aria-label="سال مالی"
+            value={activeFyId}
+            onChange={(e) => setActiveFy(e.target.value)}
+            options={fys.map((f) => ({ value: f.id, label: `سال مالی ${f.label}` }))}
+          />
+          <Button size="sm" variant="secondary" onClick={() => setSortOpen(true)}>
+            مرتب‌سازی اسناد (شماره‌گذاری دائمی)
+          </Button>
+          <Button size="sm" variant="primary" onClick={() => navigate('doc-new')}>
+            ثبت سند جدید
+          </Button>
+          <span className="hd-toolbar__note">
+            مرتب‌سازی سه‌حالته سرستون‌ها، فیلتر و جستجوی هر ستون و کلیدهای عملیات هر سطر فعال است؛ مرتب‌سازی اسناد بر اساس تاریخ سند انجام می‌شود
+          </span>
+        </>
       }
     >
-      <DataGrid<DocListRow>
+      <DataGrid<DocRowTotal>
         columns={columns}
         fetchGrid={fetchGrid}
         totalsFields={['total_debit', 'total_credit']}
-        onRowAction={onRowAction}
-        bulkActions={['print', 'history']}
-        onBulkAction={(ids, action) =>
-          pushToast({
-            type: 'info',
-            title: `عملیات گروهی «${ACTION_LABEL[action]}» روی ${toFaDigits(ids.length)} سند`,
-            message: 'رفتار نمایشی با داده نمونه — منطق واقعی فاز ۵.',
-          })
-        }
+        onRowAction={runAction}
+        bulkActions={['print', 'history', 'copy']}
+        onBulkAction={(ids, action) => {
+          if (action === 'copy') {
+            toast('info', 'کپی گروهی', 'کپی گروهی اسناد در فاز ۴ با endpoint سرور فعال می‌شود — کپی تک‌سند اکنون فعال است.')
+            return
+          }
+          toast('info', `عملیات گروهی «${ACTION_LABEL[action]}» روی ${toFaDigits(ids.length)} سند`, 'رفتار نمایشی با داده نمونه — منطق گروهی واقعی فاز ۵.')
+        }}
         settingsKey="docs-list"
         ariaLabel="فهرست اسناد حسابداری"
         rowStatus={(row) => ({ key: row.status, tone: STATUS_TONE[row.status] })}
+        queryEpoch={version}
         emptyTitle="سندی یافت نشد"
         emptyHint="فیلترها را پاک کنید یا سند تازه‌ای ثبت کنید."
       />
       <p className="hd-page-footnote hd-no-print">
-        سنجه‌های این صفحه: سورت سه‌حالته، ۱۰ عملگر فیلتر، صفحه‌بندی، مجوزمحوری ردیف، ذخیره تنظیمات و Virtual Scrolling — مطابق سناریوهای بند ۵۶.
+        قواعد وضعیت: فقط اسناد مرتب‌شده از ثبت موقت به ثبت دائمی می‌روند و فقط اسناد دائمی قابلیت قفل دارند — حذف سند در
+        لاگ ثبت و با «بازگردانی» برگشت‌پذیر است.
       </p>
+
+      <SortDocsModal
+        open={sortOpen}
+        onClose={() => {
+          setSortOpen(false)
+          setPendingFinalizeId(null)
+        }}
+        finalizeDocIdAfterSort={pendingFinalizeId ?? undefined}
+        suggestedToDate={suggestedToDate}
+      />
+      <CopyDocModal open={copySourceId !== null} onClose={() => setCopySourceId(null)} sourceDoc={docs.find((d) => d.id === copySourceId)} />
+      <Modal
+        open={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        title="حذف سند — هشدار دومرحله‌ای"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+              انصراف
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                if (!deleteTarget) return
+                const res = deleteDoc(deleteTarget.id)
+                toast(res.ok ? 'warning' : 'danger', res.ok ? 'سند حذف شد' : 'حذف ممکن نیست', res.ok ? `${res.message} — بازگردانی از صفحه لاگ تغییرات` : res.reason)
+                setDeleteTarget(null)
+              }}
+            >
+              حذف قطعی سند
+            </Button>
+          </>
+        }
+      >
+        <p>
+          سند شماره <bdi className="hd-isolate hd-tabular">{toFaDigits(deleteTargetWithTotals?.docNo ?? 0)}</bdi> —{' '}
+          {deleteTargetWithTotals?.description || 'بدون شرح'} با {toFaDigits(deleteTargetWithTotals?.rows.length ?? 0)} ردیف حذف
+          شود؟
+        </p>
+        <p className="hd-sort-modal__hint">
+          حذف در لاگ تغییرات با کاربر/لحظه ثبت می‌شود و با عملیات «بازگردانی» در صفحه لاگ قابل برگشت است (با کنترل تراز و
+          قواعد مالی).
+        </p>
+      </Modal>
     </PageFrame>
   )
 }

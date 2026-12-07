@@ -6,11 +6,12 @@ import type { GridRowAction } from './types'
 
 export type DocStatus = 'Draft' | 'Approved' | 'Finalized' | 'Locked' | 'Reopened'
 
-/** قواعد وضعیت → عملیات مجاز (DEC-09: قطعی append-only؛ بازگشایی محدود) */
+/** قواعد وضعیت → عملیات مجاز (DEC-09 + دستور صاحب برنامه ۱۴۰۵/۰۹/۱۸:
+ *  قفل فقط برای سند ثبت دائمی؛ گذار موقت→دائمی در store با گارد «مرتب‌شده بودن» کنترل می‌شود) */
 export const STATUS_RULES: Record<DocStatus, GridRowAction[]> = {
   Draft: ['view', 'edit', 'delete', 'confirm', 'print', 'copy', 'history'],
-  Approved: ['view', 'finalize', 'lock', 'print', 'copy', 'history'],
-  Finalized: ['view', 'reopen', 'print', 'history'], // reopen فقط preLedger
+  Approved: ['view', 'finalize', 'print', 'copy', 'history'],
+  Finalized: ['view', 'lock', 'reopen', 'print', 'copy', 'history'], // reopen فقط preLedger؛ lock فقط دائمی
   Locked: ['view', 'print', 'history'],
   Reopened: ['view', 'edit', 'delete', 'confirm', 'print', 'copy', 'history'],
 }
@@ -19,6 +20,7 @@ export const ALL_ACTIONS: GridRowAction[] = ['view', 'edit', 'delete', 'print', 
 
 export interface RowActionContext {
   preLedger?: boolean // سند قطعی هنوز در دفاتر ثبت نشده است
+  sorted?: boolean // سند در بازه مرتب‌شده قرار گرفته (شرط ثبت دائمی — فاز ۳.۵)
 }
 
 /**

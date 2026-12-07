@@ -19,8 +19,8 @@ export interface ToastItem {
   message?: string
 }
 
-/** مجوز فرم‌های نمونه — مطابق الگوی form.F{FormNo} (بند ۴۰) */
-export const SAMPLE_FORM_PERMISSIONS = ['F00', 'F11', 'F12', 'F51']
+/** مجوز فرم‌های نمونه — مطابق الگوی form.F{FormNo} (بند ۴۰) — F13: لاگ تغییرات، F14: کدینگ */
+export const SAMPLE_FORM_PERMISSIONS = ['F00', 'F11', 'F12', 'F51', 'F13', 'F14']
 
 export const SAMPLE_USER_LABEL = 'کاربر نمونه'
 export const SAMPLE_ROLE_LABEL = 'حسابدار (UI-Sample-Data)'
@@ -28,6 +28,8 @@ export const SAMPLE_ROLE_LABEL = 'حسابدار (UI-Sample-Data)'
 interface SessionState {
   page: AppPage
   viewingDocId: string | null
+  /** سند در حال ویرایش در فرم ثبت/ویرایش — null یعنی ثبت سند جدید */
+  editingDocId: string | null
   sidebarOpen: boolean
   sidebarIconMode: boolean
   pinned: string[]
@@ -38,6 +40,7 @@ interface SessionState {
   toasts: ToastItem[]
   navigate: (page: AppPage) => void
   openDoc: (docId: string) => void
+  openDocForEdit: (docId: string) => void
   backToDocuments: () => void
   setSidebarOpen: (open: boolean) => void
   toggleSidebar: () => void
@@ -56,6 +59,7 @@ let toastSeq = 0
 export const useSessionStore = create<SessionState>()((set, get) => ({
   page: 'dashboard',
   viewingDocId: null,
+  editingDocId: null,
   sidebarOpen: true,
   sidebarIconMode: false,
   pinned: [],
@@ -64,9 +68,11 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   rowPermissions: SAMPLE_USER_PERMISSIONS,
   helpOpen: false,
   toasts: [],
-  navigate: (page) => set({ page, viewingDocId: page === 'doc-view' ? get().viewingDocId : null }),
-  openDoc: (docId) => set({ page: 'doc-view', viewingDocId: docId }),
-  backToDocuments: () => set({ page: 'documents', viewingDocId: null }),
+  navigate: (page) =>
+    set({ page, viewingDocId: page === 'doc-view' ? get().viewingDocId : null, editingDocId: null }),
+  openDoc: (docId) => set({ page: 'doc-view', viewingDocId: docId, editingDocId: null }),
+  openDocForEdit: (docId) => set({ page: 'doc-new', viewingDocId: null, editingDocId: docId }),
+  backToDocuments: () => set({ page: 'documents', viewingDocId: null, editingDocId: null }),
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
   toggleIconMode: () => set((s) => ({ sidebarIconMode: !s.sidebarIconMode })),

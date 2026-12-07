@@ -3,7 +3,7 @@
 /* ---------- داشبورد (بند ۳۴) ---------- */
 .hd-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(var(--hd-layout-kpi-card-min), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(var(--hd-layout-kpi-card-min-px), 1fr));
   gap: var(--hd-space-4);
   margin-block-end: var(--hd-space-5);
 }
@@ -11,6 +11,21 @@
 .hd-kpi {
   padding: var(--hd-space-4);
   min-inline-size: 0;
+  transition: box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.hd-kpi:hover,
+.hd-chart-card:hover {
+  box-shadow: var(--hd-shadow-3);
+  transform: translateY(calc(var(--hd-space-1) / -2));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hd-kpi,
+  .hd-chart-card {
+    transition: none;
+    transform: none;
+  }
 }
 
 .hd-kpi__title {
@@ -36,7 +51,7 @@
 
 .hd-chart-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(var(--hd-layout-chart-card-min), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(var(--hd-layout-chart-card-min-px), 1fr));
   gap: var(--hd-space-4);
   margin-block-end: var(--hd-space-4);
 }
@@ -147,6 +162,22 @@
   border-radius: var(--hd-radius-md);
   color: var(--hd-color-text-primary);
   background: var(--hd-color-bg-secondary);
+}
+
+/* هشدار زردرنگ مالی (ناترازی/ماهیت/شماره جا افتاده/بازه مرتب‌شده) — قابل مشاهده اما غیرمسدودکننده */
+.hd-warn-alert {
+  margin: 0;
+  padding: var(--hd-space-3) var(--hd-space-4);
+  border: 1px solid var(--hd-color-warning);
+  border-radius: var(--hd-radius-md);
+  color: var(--hd-color-text-primary);
+  background: color-mix(in srgb, var(--hd-color-warning) 12%, transparent);
+  font-size: var(--hd-font-table);
+  line-height: var(--hd-line-height-body);
+}
+
+.hd-warn-alert .hd-check {
+  margin-block-start: var(--hd-space-2);
 }
 
 .hd-finalize-summary__list {
@@ -262,7 +293,7 @@
 
 .hd-docview__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(var(--hd-layout-doc-view-field-min), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(var(--hd-layout-doc-view-field-min-px), 1fr));
   gap: var(--hd-space-3);
   margin: 0;
 }
@@ -291,7 +322,7 @@
 
 .hd-docview__panels {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(var(--hd-layout-panel-min), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(var(--hd-layout-panel-min-px), 1fr));
   gap: var(--hd-space-4);
 }
 
@@ -316,4 +347,103 @@
 .hd-toolbar__note {
   font-size: var(--hd-font-table);
   color: var(--hd-color-text-secondary);
+}
+
+/* ---------- دیالوگ‌های دامنه (فاز ۳.۵) ---------- */
+.hd-sort-modal__note {
+  margin: 0 0 var(--hd-space-3);
+  font-size: var(--hd-font-body);
+  line-height: var(--hd-line-height-body);
+}
+
+.hd-sort-modal__hint {
+  margin: var(--hd-space-2) 0 0;
+  font-size: var(--hd-font-table);
+  color: var(--hd-color-text-secondary);
+}
+
+.hd-sort-modal__fields {
+  display: flex;
+  gap: var(--hd-space-4);
+  flex-wrap: wrap;
+  margin-block-end: var(--hd-space-3);
+}
+
+.hd-sort-modal__result {
+  margin: var(--hd-space-3) 0 0;
+  padding: var(--hd-space-2) var(--hd-space-3);
+  border: 1px solid color-mix(in srgb, var(--hd-color-success) 45%, transparent);
+  border-radius: var(--hd-radius-md);
+  background: color-mix(in srgb, var(--hd-color-success) 10%, transparent);
+  font-size: var(--hd-font-table);
+}
+
+.hd-rows-copy__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-1);
+  max-block-size: calc(var(--hd-space-10) * 2);
+  overflow: auto;
+  border: 1px solid var(--hd-color-border);
+  border-radius: var(--hd-radius-md);
+  padding: var(--hd-space-2);
+  margin-block-end: var(--hd-space-2);
+}
+
+.hd-rows-copy__item {
+  padding-block: var(--hd-space-1);
+}
+
+/* جدول پیش‌نمایش تغییرات مرتب‌سازی (دستور صاحب برنامه — پیش از ثبت) */
+.hd-sort-preview {
+  border: 1px solid var(--hd-color-border);
+  border-radius: var(--hd-radius-md);
+  overflow: hidden;
+  margin-block-end: var(--hd-space-2);
+}
+
+.hd-sort-preview__table {
+  border: none;
+  border-radius: 0;
+  max-block-size: calc(var(--hd-space-10) * 2);
+  overflow: auto;
+}
+
+.hd-sort-preview__table tr[data-changed='1'] td:first-child {
+  border-inline-end: calc(var(--hd-space-1) / 2) solid var(--hd-color-warning);
+}
+
+/* ---------- کارت فعالیت‌های اخیر داشبورد ---------- */
+.hd-activity-card {
+  margin-block-end: var(--hd-space-4);
+}
+
+.hd-activity-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-2);
+}
+
+.hd-activity-list__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding-block: var(--hd-space-1);
+  border-block-end: 1px solid var(--hd-color-border);
+  font-size: var(--hd-font-table);
+}
+
+.hd-activity-list__item:last-child {
+  border-block-end: none;
+}
+
+.hd-activity-list__meta {
+  color: var(--hd-color-text-secondary);
+}
+
+.hd-activity-list__text {
+  color: var(--hd-color-text-primary);
 }

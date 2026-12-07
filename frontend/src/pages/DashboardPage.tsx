@@ -1,20 +1,22 @@
-// حسابدار همیار ERP — صفحه مرجع ۱: داشبورد (گام ۷ بند ۶۲؛ بند ۳۴)
-// کارت‌های پیشنهادی + نمودارهای تحلیلی — همه با داده نمونه برچسب‌دار؛ گلس Strong روی کارت‌ها.
-import { useMemo } from 'react'
+// حسابدار همیار ERP — صفحه مرجع ۱: داشبورد (فاز ۳.۵ — بند ۳۴)
+// کارت‌های شاخص از store دامنه (شمارش واقعی اسناد به تفکیک وضعیت) + نمودارهای تحلیلی +
+// فعالیت‌های اخیر از لاگ ممیزی — همه با داده نمونه برچسب‌دار؛ گلس Strong روی کارت‌ها.
+import { useMemo, useState } from 'react'
 import { PageFrame } from '../app/Workspace'
 import { LineChart, BarChart, DonutChart, faCompactAmount, type ChartSeries } from '../components/charts/Charts'
 import { getSamplePnl } from '../lib/sample/generate'
-import { generateSampleDocs } from '../lib/sample/generate'
+import { useDomainStore } from '../lib/domain/store'
 import { DOC_STATUS_LABEL } from '../lib/labels'
 import { moneyFa, displayMoney } from '../lib/money'
 import { toFaDigits, percentFa } from '../lib/digits'
+import { formatJalali } from '../lib/calendar/service'
 import { useSessionStore } from '../store/session'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Select } from '../components/ui/Select'
-import { useState } from 'react'
 
 const pnl = getSamplePnl()
-const DOCS = generateSampleDocs()
+
+const STATUS_TONES = ['warning', 'info', 'success', 'muted', 'secondary'] as const
 
 interface KpiCard {
   id: string
@@ -23,48 +25,83 @@ interface KpiCard {
   hint?: string
 }
 
-function useKpis(): KpiCard[] {
-  return useMemo(() => {
-    const unit = useSessionStore.getState().moneyUnit
+export function DashboardPage() {
+  const unit = useSessionStore((s) => s.moneyUnit)
+  const docs = useDomainStore((s) => s.docs)
+  const fys = useDomainStore((s) => s.fys)
+  const activeFyId = useDomainStore((s) => s.activeFyId)
+  const setActiveFy = useDomainStore((s) => s.setActiveFy)
+  const audit = useDomainStore((s) => s.audit)
+  const version = useDomainStore((s) => s.version)
+  const [emptyMode, setEmptyMode] = useState(false)
+
+  const fyDocs = useMemo(() => docs.filter((d) => d.fyId === activeFyId), [docs, activeFyId, version])
+  void version
+
+  const kpis = useMemo<KpiCard[]>(() => {
+    const unitNow = useSessionStore.getState().moneyUnit
     const bank = 8_450_000_000
     const revenue = pnl.monthlyRevenue.reduce((a, b) => a + b, 0)
     const expense = pnl.monthlyExpense.reduce((a, b) => a + b, 0)
-    const draft = DOCS.filter((d) => d.status === 'Draft').length
-    const approvedPending = DOCS.filter((d) => d.status === 'Approved').length
+    const count = (st: string) => fyDocs.filter((d) => d.status === st).length
     const receivable = 3_120_000_000
     const payable = 2_480_000_000
     const budget = 12_000_000_000
+    const today = new Date().toISOString().slice(0, 10)
+    const todayDocs = fyDocs.filter((d) => d.docDate === today).length
+    const sortedCount = fyDocs.filter((d) => d.sorted).length
     return [
-      { id: 'bank', title: 'مانده بانک و صندوق', value: moneyFa(bank, unit), hint: 'نمونه — تجمیع صندوق و دو بانک' },
-      { id: 'revenue', title: 'درآمد دوره', value: moneyFa(revenue, unit), hint: '۹ ماه اول ۱۴۰۵ (نمونه)' },
-      { id: 'expense', title: 'هزینه دوره', value: moneyFa(expense, unit), hint: '۹ ماه اول ۱۴۰۵ (نمونه)' },
-      { id: 'profit', title: 'سود و زیان دوره', value: moneyFa(revenue - expense, unit), hint: 'درآمد منهای هزینه (نمونه)' },
-      { id: 'docs', title: 'تعداد اسناد', value: toFaDigits(DOCS.length), hint: 'کل اسناد نمونه' },
-      { id: 'draft', title: 'اسناد موقت', value: toFaDigits(draft), hint: DOC_STATUS_LABEL.Draft },
-      { id: 'pending', title: 'اسناد در انتظار تأیید', value: toFaDigits(approvedPending), hint: DOC_STATUS_LABEL.Approved },
-      { id: 'receivable', title: 'مطالبات', value: moneyFa(receivable, unit) },
-      { id: 'payable', title: 'بدهی‌ها', value: moneyFa(payable, unit) },
+      { id: 'bank', title: 'مانده بانک و صندوق', value: moneyFa(bank, unitNow), hint: 'نمونه — تجمیع صندوق و دو بانک' },
+      { id: 'revenue', title: 'درآمد دوره', value: moneyFa(revenue, unitNow), hint: '۹ ماه اول ۱۴۰۵ (نمونه)' },
+      { id: 'expense', title: 'هزینه دوره', value: moneyFa(expense, unitNow), hint: '۹ ماه اول ۱۴۰۵ (نمونه)' },
+      { id: 'profit', title: 'سود و زیان دوره', value: moneyFa(revenue - expense, unitNow), hint: 'درآمد منهای هزینه (نمونه)' },
+      { id: 'docs', title: 'تعداد اسناد', value: toFaDigits(fyDocs.length), hint: `سال مالی ${fys.find((f) => f.id === activeFyId)?.label ?? ''}` },
+      { id: 'draft', title: 'اسناد موقت', value: toFaDigits(count('Draft') + count('Reopened')), hint: DOC_STATUS_LABEL.Draft },
+      { id: 'permanent', title: 'اسناد ثبت دائمی', value: toFaDigits(count('Finalized')), hint: 'قابل قفل‌کردن (نمونه)' },
+      { id: 'locked', title: 'اسناد قفل', value: toFaDigits(count('Locked')), hint: 'قفل‌شده نهایی' },
+      { id: 'today', title: 'اسناد امروز', value: toFaDigits(todayDocs), hint: 'بر اساس تاریخ سند' },
+      { id: 'sorted', title: 'اسناد مرتب‌شده', value: percentFa(Math.round((sortedCount / Math.max(fyDocs.length, 1)) * 100)), hint: `${toFaDigits(sortedCount)} سند با شماره دائمی` },
+      { id: 'receivable', title: 'مطالبات', value: moneyFa(receivable, unitNow) },
+      { id: 'payable', title: 'بدهی‌ها', value: moneyFa(payable, unitNow) },
       {
         id: 'budget',
         title: 'بودجه و عملکرد',
         value: percentFa(Math.round((revenue / budget) * 100)),
-        hint: `از بودجه نمونه ${moneyFa(budget, unit)}`,
+        hint: `از بودجه نمونه ${moneyFa(budget, unitNow)}`,
       },
     ]
-  }, [])
-}
-
-export function DashboardPage() {
-  const unit = useSessionStore((s) => s.moneyUnit)
-  const kpis = useKpis()
-  const [emptyMode, setEmptyMode] = useState(false)
+  }, [fyDocs, fys, activeFyId])
 
   const revenueSeries: ChartSeries[] = [
     { label: 'درآمد', tone: 'primary', values: pnl.monthlyRevenue },
     { label: 'هزینه', tone: 'danger', values: pnl.monthlyExpense },
   ]
-  const profitSeries: ChartSeries[] = [{ label: 'سود ماهانه', tone: 'success', values: pnl.monthlyProfit }]
   const mix = pnl.expenseMix.map((m, i) => ({ label: m.label, value: m.value, tone: (['primary', 'secondary', 'info', 'muted'] as const)[i] ?? 'muted' }))
+
+  const statusMix = useMemo(() => {
+    const order: { key: keyof typeof DOC_STATUS_LABEL; tone: (typeof STATUS_TONES)[number] }[] = [
+      { key: 'Draft', tone: 'warning' },
+      { key: 'Approved', tone: 'info' },
+      { key: 'Finalized', tone: 'success' },
+      { key: 'Locked', tone: 'muted' },
+      { key: 'Reopened', tone: 'secondary' },
+    ]
+    return order
+      .map((o) => ({ label: DOC_STATUS_LABEL[o.key], value: fyDocs.filter((d) => d.status === o.key).length, tone: o.tone }))
+      .filter((x) => x.value > 0)
+  }, [fyDocs])
+
+  const docCountByMonth = useMemo(() => {
+    const buckets = new Array(pnl.months.length).fill(0)
+    for (const d of fyDocs) {
+      // سند نمونه در بازه ۱۴۰۵/۰۱..۰۹ است — توزیع بر اساس ماه شمسی نمونه (نمایشی)
+      const idx = Math.min(Math.max(Number(d.docDate.slice(5, 7)) - 3, 0), buckets.length - 1)
+      buckets[idx] += 1
+    }
+    return buckets
+  }, [fyDocs])
+
+  const recent = useMemo(() => audit.slice(-8).reverse(), [audit])
 
   return (
     <PageFrame
@@ -73,6 +110,12 @@ export function DashboardPage() {
       contentLabel="داشبورد — داده نمونه"
       toolbar={
         <>
+          <Select
+            aria-label="سال مالی داشبورد"
+            value={activeFyId}
+            onChange={(e) => setActiveFy(e.target.value)}
+            options={fys.map((f) => ({ value: f.id, label: `سال مالی ${f.label}` }))}
+          />
           <Select
             aria-label="حالت نمایش داشبورد (نمونه)"
             value={emptyMode ? 'empty' : 'data'}
@@ -120,6 +163,24 @@ export function DashboardPage() {
               <DonutChart items={mix} ariaLabel="نمودار دایره‌ای ترکیب هزینه‌ها" testId="chart-mix" />
             </article>
             <article className="hd-chart-card hd-glass-strong">
+              <h3 className="hd-chart-card__title">وضعیت اسناد (داده زنده نمونه)</h3>
+              {statusMix.length > 0 ? (
+                <DonutChart items={statusMix} ariaLabel="نمودار دایره‌ای وضعیت اسناد" testId="chart-doc-status" />
+              ) : (
+                <EmptyState title="سندی در این سال مالی نیست" description="با ثبت اولین سند، نمودار وضعیت زنده می‌شود." />
+              )}
+            </article>
+            <article className="hd-chart-card hd-glass-strong">
+              <h3 className="hd-chart-card__title">تعداد اسناد به تفکیک ماه (داده زنده نمونه)</h3>
+              <BarChart
+                values={docCountByMonth}
+                labels={pnl.months}
+                ariaLabel="نمودار ستونی تعداد اسناد ماهانه"
+                tone="primary"
+                testId="chart-doc-count"
+              />
+            </article>
+            <article className="hd-chart-card hd-glass-strong">
               <h3 className="hd-chart-card__title">جریان نقدی عملیاتی (نمونه)</h3>
               <LineChart
                 series={[{ label: 'جریان نقدی', tone: 'info', values: pnl.monthlyProfit.map((p, i) => p - Math.round(pnl.monthlyExpense[i] * 0.02)) }]}
@@ -131,8 +192,6 @@ export function DashboardPage() {
                 میانگین ماهانه: {displayMoney(Math.round(pnl.monthlyProfit.reduce((a, b) => a + b, 0) / pnl.monthlyProfit.length), unit).amount}
               </p>
             </article>
-          </section>
-          <section className="hd-chart-grid" aria-label="عملکرد شعب و بودجه">
             <article className="hd-chart-card hd-glass-strong">
               <h3 className="hd-chart-card__title">عملکرد شعب (نمونه)</h3>
               <BarChart
@@ -154,8 +213,24 @@ export function DashboardPage() {
                 ariaLabel="نمودار بودجه در برابر عملکرد"
                 testId="chart-budget"
               />
-              {profitSeries.length > 0 && <span className="hd-visually-hidden">سری سود ماهانه موجود است</span>}
             </article>
+          </section>
+          <section className="hd-chart-card hd-glass-strong hd-activity-card" aria-label="فعالیت‌های اخیر کاربران">
+            <h3 className="hd-chart-card__title">فعالیت‌های اخیر (از لاگ ممیزی)</h3>
+            {recent.length === 0 ? (
+              <p className="hd-chart-card__foot">هنوز عملیاتی ثبت نشده است — با ثبت/ویرایش اسناد این بخش زنده می‌شود.</p>
+            ) : (
+              <ol className="hd-activity-list">
+                {recent.map((e) => (
+                  <li key={e.id} className="hd-activity-list__item">
+                    <span className="hd-activity-list__meta hd-tabular">
+                      {formatJalali(e.at)} — ساعت {e.at.slice(11, 19)}
+                    </span>
+                    <span className="hd-activity-list__text">{`${e.user} — ${e.summary}`}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
           </section>
         </>
       )}

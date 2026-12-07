@@ -5,9 +5,9 @@
 <!-- ERP-STATUS:BEGIN — این بلوک با PROJECT_STATUS/CHANGELOG/frontend/package.json هم‌گام است (ADR-017 — قانون ۲۲). ویرایش بیرون از این هم‌گامی ممنوع؛ گارد: scripts/check_status_sync.py -->
 ## وضعیت پروژه
 
-- **نسخه جاری:** 0.3.1
-- **فاز جاری:** فازهای ۰-۲ Implemented؛ فاز ۳ Tested (گیت ماشینی) + Pending (تأیید بصری صفحات مرجع توسط صاحب برنامه) — ورود به فاز ۴ نیازمند تأیید صاحب برنامه
-- **آخرین تحویل:** آرشیو کامل سورس ZIP به‌صورت Release تگ `v0.3.1` (دستور صاحب برنامه — `hesabdar-erp-source-v0.3.1.zip` از `git archive`) + ضمیمه اصلی صاحب برنامه «پرامپت شروع ساخت برنامه» ([docs/attachments/](<docs/attachments/پرامپت شروع ساخت برنامه.txt>)) + بسته تأیید بصری فاز ۳ (۱۰ تصویر واقعی دو تم — [docs/phase3/VISUAL_CONFIRMATION.md](docs/phase3/VISUAL_CONFIRMATION.md)) + اصلاح F-12 + تغییر نام مخزن + ممیزی کامل مخزن — جزئیات: [docs/reports/REPO_AUDIT.md](docs/reports/REPO_AUDIT.md) | تحویل پیشین: بازبینی ۵۰ ایجنت + فازهای ۰-۲ + پیاده‌سازی UI فاز ۳ ([CHANGELOG](CHANGELOG.md))
+- **نسخه جاری:** 0.4.0
+- **فاز جاری:** فازهای ۰-۲ Implemented؛ فاز ۳ Tested و فاز ۳.۵ Implemented (گیت ماشینی سبز: ۱۷۶ تست + سه گارد شامل گارد زبان فارسی + build) + Pending (تأیید بصری صاحب برنامه) — ورود به فاز ۴ نیازمند تأیید صاحب برنامه
+- **آخرین تحویل:** فاز ۳.۵ — لایه دامنه سند، لاگ ممیزی با بازگردانی، مرتب‌سازی با شماره دائمی و پیش‌نمایش PDF، سه هشدار مالی، کدینگ با ماهیت حساب، گلس‌مورفیزم واقعی و قانون ۲۳ ممیزی زبان فارسی ([پلان فاز ۳.۵](docs/phase3/PHASE35_OWNER_REVISION_PLAN.md)) | تحویل پیشین: آرشیو سورس Release تگ `v0.3.1` (دستور صاحب برنامه — `hesabdar-erp-source-v0.3.1.zip` از `git archive`) + ضمیمه اصلی صاحب برنامه «پرامپت شروع ساخت برنامه» ([docs/attachments/](<docs/attachments/پرامپت شروع ساخت برنامه.txt>)) + بسته تأیید بصری فاز ۳ (۱۰ تصویر واقعی دو تم — [docs/phase3/VISUAL_CONFIRMATION.md](docs/phase3/VISUAL_CONFIRMATION.md)) + اصلاح F-12 + تغییر نام مخزن + ممیزی کامل مخزن — جزئیات: [docs/reports/REPO_AUDIT.md](docs/reports/REPO_AUDIT.md) | تحویل پیشین: بازبینی ۵۰ ایجنت + فازهای ۰-۲ + پیاده‌سازی UI فاز ۳ ([CHANGELOG](CHANGELOG.md))
 - **شاهد CI:** workflow `phase3-ui` — run `47771087737` (کامیت ضمیمه صاحب برنامه `d7fd3fb`)، run `47769165378` (بسته تأیید بصری `f854535`)، `47759759589`، `47758252399`، `47752576202` و `47752387087` = success (۱۵۸ تست سبز) | workflow `status-sync` — run `47771087672` (sha d7fd3fb)، run `47769165400` (sha f854535)، `47759759590` و run `47758252325` = success
 - **وضعیت کامل:** [PROJECT_STATUS.md](PROJECT_STATUS.md) | **نقشه راه:** [ROADMAP.md](ROADMAP.md)
 <!-- ERP-STATUS:END -->
@@ -17,9 +17,10 @@
 | سند | مسیر |
 |---|---|
 | دستور کنترلی اجرای پروژه — پرامپت مادر (ضمیمه اصلی صاحب برنامه) | [docs/attachments/پرامپت شروع ساخت برنامه.txt](<docs/attachments/پرامپت شروع ساخت برنامه.txt>) |
-| قوانین همیشگی پروژه (۲۲ قانون + ضمیمه A معادل‌سازی ERP) | [docs/RULES.md](docs/RULES.md) |
+| قوانین همیشگی پروژه (۲۳ قانون + ضمیمه A معادل‌سازی ERP) | [docs/RULES.md](docs/RULES.md) |
 | گزارش تجمیعی بازبینی ۵۰ ایجنت | [docs/review/AGENT_REVIEW_50.md](docs/review/AGENT_REVIEW_50.md) |
 | گزارش ممیزی مخزن | [docs/reports/REPO_AUDIT.md](docs/reports/REPO_AUDIT.md) |
+| پلان فاز ۳.۵ — دستورهای صاحب برنامه | [docs/phase3/PHASE35_OWNER_REVISION_PLAN.md](docs/phase3/PHASE35_OWNER_REVISION_PLAN.md) |
 | فهرست تصمیمات نیازمند تأیید صاحب برنامه | [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) |
 | فهرست کامل اسناد (رجیستری) | [docs/INDEX.md](docs/INDEX.md) |
 

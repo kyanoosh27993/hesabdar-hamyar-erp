@@ -35,14 +35,15 @@ export const ACTION_LABEL: Record<GridRowAction, string> = {
   lock: 'قفل',
   reopen: 'بازگشایی',
   confirm: 'تأیید',
-  finalize: 'قطعی‌کردن',
+  finalize: 'ثبت دائمی',
   copy: 'کپی',
   history: 'تاریخچه',
+  restore: 'بازگردانی',
 }
 
 /** عملیات‌هایی که آیکن جهت‌دار ندارند — هرگز در RTL آینه نمی‌شوند (DESIGN_SYSTEM بخش ۶.۳) */
 export const NON_DIRECTIONAL_ACTIONS: ReadonlySet<GridRowAction> = new Set([
-  'view', 'edit', 'delete', 'print', 'lock', 'confirm', 'finalize', 'copy', 'history', 'reopen',
+  'view', 'edit', 'delete', 'print', 'lock', 'confirm', 'finalize', 'copy', 'history', 'reopen', 'restore',
 ])
 
 export const NAV_ITEMS = [
@@ -50,6 +51,8 @@ export const NAV_ITEMS = [
   { id: 'documents', label: 'فهرست اسناد حسابداری', formNo: 'F12' },
   { id: 'doc-new', label: 'ثبت سند حسابداری', formNo: 'F11' },
   { id: 'profit-loss', label: 'گزارش سود و زیان', formNo: 'F51' },
+  { id: 'audit-log', label: 'لاگ تغییرات و بازگردانی', formNo: 'F13' },
+  { id: 'coding', label: 'کدینگ حساب‌ها و سرفصل‌ها', formNo: 'F14' },
 ] as const
 
 export type NavId = (typeof NAV_ITEMS)[number]['id']
@@ -59,4 +62,6 @@ export const MODULE_TITLE: Record<NavId, string> = {
   documents: 'فهرست اسناد حسابداری',
   'doc-new': 'ثبت سند حسابداری',
   'profit-loss': 'گزارش سود و زیان',
+  'audit-log': 'لاگ تغییرات و بازگردانی',
+  coding: 'کدینگ حساب‌ها و سرفصل‌ها',
 }

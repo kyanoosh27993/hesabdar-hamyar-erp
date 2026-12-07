@@ -28,6 +28,8 @@ jobs:
         run: npm run guard:raw
       - name: Guard — Shamsi-only UI
         run: npm run guard:shamsi
+      - name: Guard — Persian language (قانون ۲۳)
+        run: npm run guard:fa
       - name: Tests (Vitest + Testing Library + axe-core)
         run: npm test
       - name: Typecheck strict + Build

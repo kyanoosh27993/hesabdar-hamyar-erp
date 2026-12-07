@@ -9,6 +9,8 @@ import { DocumentListPage } from '../pages/DocumentListPage'
 import { JournalEntryFormPage } from '../pages/JournalEntryFormPage'
 import { ProfitLossPage } from '../pages/ProfitLossPage'
 import { DocumentViewPage } from '../pages/DocumentViewPage'
+import { AuditLogPage } from '../pages/AuditLogPage'
+import { ChartOfAccountsPage } from '../pages/ChartOfAccountsPage'
 
 export interface PageFrameProps {
   /** عنوان ماژول برای breadcrumb */
@@ -67,6 +69,8 @@ export function Workspace() {
       {page === 'doc-new' && <JournalEntryFormPage />}
       {page === 'profit-loss' && <ProfitLossPage />}
       {page === 'doc-view' && <DocumentViewPage />}
+      {page === 'audit-log' && <AuditLogPage />}
+      {page === 'coding' && <ChartOfAccountsPage />}
     </main>
   )
 }

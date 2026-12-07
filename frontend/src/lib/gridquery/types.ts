@@ -37,7 +37,7 @@ export interface GridQueryRequest {
   totals_fields?: string[] // زیرجمع سمت سرور روی کل مجموعه فیلترشده
 }
 
-/** مقادیر مجاز actions[] — عیناً قرارداد */
+/** مقادیر مجاز actions[] — عیناً قرارداد (نسخه ۱.۱: افزوده restore — بازگردانی ورودی لاگ) */
 export type GridRowAction =
   | 'view'
   | 'edit'
@@ -49,6 +49,7 @@ export type GridRowAction =
   | 'finalize'
   | 'copy'
   | 'history'
+  | 'restore'
 
 export interface GridMeta {
   schema_version: string

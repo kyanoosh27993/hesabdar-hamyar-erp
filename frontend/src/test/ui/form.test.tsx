@@ -81,7 +81,8 @@ describe('فرم ثبت سند — رفتار UI زنده (منطق مالی Pen
     await fillRow(user, 1, 'مواد اولیه', 'debit', '500000')
     await fillRow(user, 2, 'بانک ملت', 'credit', '400000')
     await user.keyboard('{Control>}{Enter}{/Control}')
-    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument()) // ناتراز → اعلان ممنوعیت
+    // فاز ۳.۵: هشدارهای متعدد (ناترازی + مغایرت ماهیت) هم‌زمان ظاهر می‌شوند
+    await waitFor(() => expect(screen.getByTestId('warn-unbalanced')).toBeInTheDocument()) // ناتراز → هشدار ممنوعیت
     // اصلاح و تراز
     await user.clear(screen.getByLabelText('مبلغ بستانکار ردیف ۲ به ریال'))
     await user.type(screen.getByLabelText('مبلغ بستانکار ردیف ۲ به ریال'), '500000')
@@ -91,8 +92,9 @@ describe('فرم ثبت سند — رفتار UI زنده (منطق مالی Pen
     await user.click(within(dialog).getByRole('button', { name: 'ادامه به مرحله تأیید' }))
     const step2 = await screen.findByRole('dialog', { name: /مرحله ۲: تأیید صریح/ })
     await user.click(within(step2).getByRole('checkbox'))
-    await user.click(within(step2).getByRole('button', { name: 'قطعی‌کردن سند' }))
-    await waitFor(() => expect(screen.getByText(/قطعی‌کردن سند — رفتار نمایشی/)).toBeInTheDocument())
+    await user.click(within(step2).getByRole('button', { name: 'ثبت دائمی سند' }))
+    // فاز ۳.۵: سند مرتب‌نشده دائمی نمی‌شود — دیالوگ مرتب‌سازی (دستور صاحب برنامه) گشوده می‌شود
+    await waitFor(() => expect(screen.getByRole('dialog', { name: /پیش‌نیاز ثبت دائمی/ })).toBeInTheDocument())
   })
 
   it('خطای فیلد با aria-invalid و متن خطا (بخش ۳.۴ — اتکای صرف به رنگ ممنوع)', async () => {

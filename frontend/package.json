@@ -1,7 +1,7 @@
 {
   "name": "hesabdar-hamyar-erp-frontend",
   "private": true,
-  "version": "0.3.1",
+  "version": "0.4.0",
   "type": "module",
   "description": "حسابدار همیار ERP — Frontend فاز ۳ (React + TypeScript + Design System توکن‌محور)",
   "scripts": {
@@ -11,7 +11,8 @@
     "test": "npm run tokens && vitest run",
     "guard:raw": "node scripts/guard-raw-values.mjs",
     "guard:shamsi": "node scripts/guard-shamsi.mjs",
-    "gate": "npm run tokens && npm run guard:raw && npm run guard:shamsi && npm run test && npm run build"
+    "gate": "npm run tokens && npm run guard:raw && npm run guard:shamsi && npm run guard:fa && npm run test && npm run build",
+    "guard:fa": "node scripts/guard-fa-language.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

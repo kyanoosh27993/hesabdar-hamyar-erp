@@ -20,46 +20,43 @@ body {
   font-family: 'Vazirmatn', Tahoma, 'Segoe UI', sans-serif; /* fallback مستند ADR-014 */
   font-size: var(--hd-font-body);
   line-height: var(--hd-line-height-body);
-  background: var(--hd-color-bg);
+  /* پس‌زمینه آورا — بستر درخشش گلس واقعی؛ رنگ‌ها توکن تم هستند (بدون مقدار خام) */
+  background:
+    radial-gradient(42% 38% at 88% -4%, var(--hd-color-aurora-a), transparent 62%),
+    radial-gradient(38% 34% at -6% 26%, var(--hd-color-aurora-b), transparent 58%),
+    radial-gradient(34% 30% at 58% 106%, var(--hd-color-aurora-c), transparent 60%),
+    var(--hd-color-bg);
+  background-attachment: fixed;
   color: var(--hd-color-text-primary);
   direction: rtl;
   text-align: start;
   -webkit-font-smoothing: antialiased;
 }
 
-/* شیشه‌ای استاندارد و Strong — ماتریس بخش ۴ DESIGN_SYSTEM */
-.hd-glass {
-  background: var(--hd-glass-surface);
-  backdrop-filter: blur(var(--hd-glass-blur));
-  -webkit-backdrop-filter: blur(var(--hd-glass-blur));
+/* شیشه‌ای استاندارد و Strong — ماتریس بخش ۴ DESIGN_SYSTEM (نسخه گلس واقعی: blur + saturate + brightness + برق لبه) */
+.hd-glass,
+.hd-glass-strong {
   border: 1px solid var(--hd-color-border);
   border-radius: var(--hd-radius-glass);
-  box-shadow: var(--hd-shadow-2);
+  box-shadow: var(--hd-shadow-2), inset 0 1px 0 var(--hd-color-glass-highlight);
   position: relative;
+  isolation: isolate;
 }
 
-.hd-glass::before {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: 0;
-  block-size: 1px;
-  border-radius: var(--hd-radius-glass) var(--hd-radius-glass) 0 0;
-  background: var(--hd-color-glass-highlight);
-  opacity: var(--hd-glass-highlight-alpha);
-  pointer-events: none;
+.hd-glass {
+  background: var(--hd-glass-surface);
+  backdrop-filter: blur(var(--hd-glass-blur)) saturate(var(--hd-glass-saturation)) brightness(var(--hd-glass-brightness));
+  -webkit-backdrop-filter: blur(var(--hd-glass-blur)) saturate(var(--hd-glass-saturation));
 }
 
 .hd-glass-strong {
   background: var(--hd-glass-surface-strong);
-  backdrop-filter: blur(var(--hd-glass-blur));
-  -webkit-backdrop-filter: blur(var(--hd-glass-blur));
-  border: 1px solid var(--hd-color-border);
-  border-radius: var(--hd-radius-glass);
-  box-shadow: var(--hd-shadow-2);
-  position: relative;
+  backdrop-filter: blur(var(--hd-glass-blur-max)) saturate(var(--hd-glass-saturation)) brightness(var(--hd-glass-brightness));
+  -webkit-backdrop-filter: blur(var(--hd-glass-blur-max)) saturate(var(--hd-glass-saturation));
 }
 
+/* خط برجسته لبه بالا — انعکاس نور روی لبه شیشه */
+.hd-glass::before,
 .hd-glass-strong::before {
   content: '';
   position: absolute;
@@ -67,9 +64,24 @@ body {
   inset-block-start: 0;
   block-size: 1px;
   border-radius: var(--hd-radius-glass) var(--hd-radius-glass) 0 0;
-  background: var(--hd-color-glass-highlight);
+  background: linear-gradient(90deg, transparent, var(--hd-color-glass-sheen), transparent);
   opacity: var(--hd-glass-highlight-alpha);
   pointer-events: none;
+}
+
+/* لکه نور قطری (specular shine) — پشت محتوا، فقط حالت کامل افکت */
+.hd-glass::after,
+.hd-glass-strong::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(46% 38% at 82% -2%, var(--hd-color-glass-sheen), transparent 58%),
+    radial-gradient(30% 26% at 8% 104%, var(--hd-color-glass-highlight), transparent 62%);
+  opacity: var(--hd-glass-shine-alpha);
+  pointer-events: none;
+  z-index: -1;
 }
 
 /* بدنه Grid مات — هرگز شیشه‌ای نیست (بخش ۴.۱) */
@@ -166,6 +178,13 @@ body {
     background: var(--hd-print-bg) !important;
     border-color: var(--hd-print-rule) !important;
     box-shadow: none !important;
+  }
+
+  .hd-glass::before,
+  .hd-glass::after,
+  .hd-glass-strong::before,
+  .hd-glass-strong::after {
+    display: none !important;
   }
 
   .hd-no-print {

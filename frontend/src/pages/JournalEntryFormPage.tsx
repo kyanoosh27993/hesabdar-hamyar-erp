@@ -1,5 +1,6 @@
-// حسابدار همیار ERP — صفحه مرجع ۳: فرم ثبت سند حسابداری (گام ۹ بند ۶۲؛ بند ۳۷ + بخش ۱۰-۱۱ DESIGN_SYSTEM)
-// منطق مالی واقعی (تراز سروری/قطعی/دفاتر) Pending تا فاز ۵ — رفتار UI زنده روی داده نمونه برچسب‌دار.
+// حسابدار همیار ERP — صفحه مرجع ۳: ثبت/ویرایش سند حسابداری (فاز ۳.۵ — بند ۳۷ + بخش ۱۰-۱۱ DESIGN_SYSTEM)
+// جدید: ویرایش سند واقعی (با لاگ دیف)، جابجایی سطر بالا/پایین، درون‌ریزی ردیف‌ها از سند دیگر
+// (هر سال مالی)، ثبت در store دامنه و گذار ثبت دائمی با گارد «مرتب‌شده بودن».
 import { useRef, useState } from 'react'
 import { useForm, useFieldArray, type FieldErrors } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -14,21 +15,25 @@ import { Badge } from '../components/ui/Badge'
 import { ShamsiDateField } from '../components/ShamsiDateField'
 import { AccountPicker } from '../components/AccountPicker'
 import { useSessionStore } from '../store/session'
+import { useDomainStore, type SaveDocInput } from '../lib/domain/store'
 import { moneyFa, parseMoneyInput, displayMoney } from '../lib/money'
 import { toFaDigits } from '../lib/digits'
-import { DOC_TYPE_LABEL, SAMPLE_DATA_LABEL } from '../lib/labels'
+import { DOC_TYPE_LABEL, DOC_STATUS_LABEL, SAMPLE_DATA_LABEL } from '../lib/labels'
 import { todayIso } from '../lib/iso/iso'
+import { formatJalali } from '../lib/calendar/service'
+import { ImportRowsPicker, SortDocsModal } from '../components/domain/modals'
+import { SAMPLE_ACCOUNTS } from '../lib/sample/generate'
+import { checkRowsNature, findGapNos, suggestNextRegNo, coveringSortedRange, NATURE_LABEL } from '../lib/domain/warnings'
+import type { Doc } from '../lib/domain/model'
 
 const DOC_TYPE_OPTIONS = Object.entries(DOC_TYPE_LABEL).map(([value, label]) => ({ value, label }))
 
-const amountSchema = z
-  .string()
-  .superRefine((val, ctx) => {
-    if (val === '') return // خالی مجاز است — قاعده «فقط یک سمت» جداگانه چک می‌شود
-    if (parseMoneyInput(val, 'rial') === null) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'مبلغ نامعتبر است' })
-    }
-  })
+const amountSchema = z.string().superRefine((val, ctx) => {
+  if (val === '') return // خالی مجاز است — قاعده «فقط یک سمت» جداگانه چک می‌شود
+  if (parseMoneyInput(val, 'rial') === null) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'مبلغ نامعتبر است' })
+  }
+})
 
 const rowSchema = z
   .object({
@@ -52,6 +57,7 @@ const rowSchema = z
   })
 
 const schema = z.object({
+  fyId: z.string().min(1, 'سال مالی الزامی است'),
   docDate: z.string().min(1, 'تاریخ سند الزامی است'),
   docType: z.string().min(1, 'نوع سند الزامی است'),
   description: z.string().min(3, 'شرح سند حداقل ۳ نویسه است'),
@@ -59,14 +65,13 @@ const schema = z.object({
 })
 
 type FormValues = {
+  fyId: string
   docDate: string
   docType: string
   description: string
-  rows: { accountCode: string; tafsil: string; costCenter: string; project: string; debit: string; credit: string }[]
+  rows: { id?: string; accountCode: string; tafsil: string; costCenter: string; project: string; debit: string; credit: string }[]
 }
 
-const SAMPLE_DOC_NO = 1601
-const SAMPLE_FISCAL_YEAR = '۱۴۰۵'
 const SAMPLE_REGISTRAR = 'کاربر نمونه'
 
 const emptyRow: FormValues['rows'][number] = { accountCode: '', tafsil: '', costCenter: '', project: '', debit: '', credit: '' }
@@ -75,8 +80,40 @@ const TAFSILI_OPTIONS = ['مشتریان عمده', 'مشتریان جزئی', '
 const CC_OPTIONS = ['ستاد مرکزی', 'شعبه تهران', 'کارگاه یک'].map((v) => ({ value: v, label: v }))
 const PRJ_OPTIONS = ['پروژه هتل آسمان', 'پروژه نرم‌افزار', 'بدون پروژه'].map((v) => ({ value: v, label: v }))
 
-export function JournalEntryFormPage() {
+function accountLabel(code: string): string {
+  const acc = SAMPLE_ACCOUNTS.find((a) => a.code === code)
+  return acc ? `${acc.code} ${acc.name}` : code
+}
+
+function defaultsFor(doc: Doc | null, fyId: string): FormValues {
+  if (!doc) {
+    return { fyId, docDate: todayIso(), docType: 'manual', description: '', rows: [{ ...emptyRow }, { ...emptyRow }] }
+  }
+  return {
+    fyId: doc.fyId,
+    docDate: doc.docDate,
+    docType: doc.type,
+    description: doc.description,
+    rows: doc.rows.map((r) => ({
+      id: r.id,
+      accountCode: r.accountCode,
+      tafsil: r.tafsil,
+      costCenter: r.costCenter,
+      project: r.project,
+      debit: r.debit > 0 ? String(r.debit) : '',
+      credit: r.credit > 0 ? String(r.credit) : '',
+    })),
+  }
+}
+
+function JournalForm({ doc }: { doc: Doc | null }) {
   const pushToast = useSessionStore((s) => s.pushToast)
+  const backToDocuments = useSessionStore((s) => s.backToDocuments)
+  const fys = useDomainStore((s) => s.fys)
+  const createDoc = useDomainStore((s) => s.createDoc)
+  const updateDoc = useDomainStore((s) => s.updateDoc)
+  const confirmDoc = useDomainStore((s) => s.confirmDoc)
+  const finalizeDoc = useDomainStore((s) => s.finalizeDoc)
   const moneyUnit = useSessionStore((s) => s.moneyUnit)
   const unitLabel = moneyUnit === 'rial' ? 'ریال' : 'تومان'
   const accountRefs = useRef<Record<number, HTMLButtonElement | null>>({})
@@ -84,22 +121,23 @@ export function JournalEntryFormPage() {
   const [finalizeOpen, setFinalizeOpen] = useState(false)
   const [finalizeStep, setFinalizeStep] = useState<1 | 2>(1)
   const [explicitConfirm, setExplicitConfirm] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
+  const [sortModalDocId, setSortModalDocId] = useState<string | null>(null)
+  /** شناسه سند ذخیره‌شده در این نشست — پس از Ctrl+S فرم ماندنی است و ذخیره بعدی = به‌روزرسانی همان سند */
+  const [savedDocId, setSavedDocId] = useState<string | null>(doc?.id ?? null)
+
+  const isEdit = doc !== null
+  const locked = doc?.status === 'Locked'
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      docDate: todayIso(),
-      docType: 'manual',
-      description: '',
-      rows: [
-        { accountCode: '', tafsil: '', costCenter: '', project: '', debit: '', credit: '' },
-        { accountCode: '', tafsil: '', costCenter: '', project: '', debit: '', credit: '' },
-      ],
-    },
+    defaultValues: defaultsFor(doc, 'fy-1405'),
     mode: 'onSubmit',
   })
-  const { fields, append, remove } = useFieldArray({ control: form.control, name: 'rows' })
+  const { fields, append, remove, move } = useFieldArray({ control: form.control, name: 'rows' })
   const rows = form.watch('rows')
+  const fyId = form.watch('fyId')
+  const docDate = form.watch('docDate')
 
   const sums = rows.reduce(
     (acc, r) => {
@@ -112,18 +150,92 @@ export function JournalEntryFormPage() {
   const diff = sums.debit - sums.credit
   const balanced = diff === 0 && (sums.debit > 0 || sums.credit > 0)
 
-  const saveDraft = form.handleSubmit(() => {
+  // ---------- هشدارهای صاحب برنامه (فاز ۳.۵ نسخه ۲) ----------
+  const overrides = useDomainStore((s) => s.accountNatureOverrides)
+  const docs = useDomainStore((s) => s.docs)
+  const activeFy = fys.find((f) => f.id === fyId)
+  const mismatches = checkRowsNature(
+    rows.map((r, i) => ({
+      rowNo: i + 1,
+      accountCode: r.accountCode,
+      accountName: accountLabel(r.accountCode).replace(/^\d+\s*/, ''),
+      debit: parseMoneyInput(r.debit, moneyUnit) ?? 0,
+      credit: parseMoneyInput(r.credit, moneyUnit) ?? 0,
+    })),
+    overrides,
+  )
+  const isNewDoc = !isEdit && savedDocId === null
+  const gapNos = isNewDoc ? findGapNos(docs, fyId) : []
+  const suggestedGapNo = gapNos.length > 0 ? suggestNextRegNo(docs, fyId) : null
+  const [useGapNo, setUseGapNo] = useState(false)
+  /** بازه مرتب‌شده‌ای که تاریخ سند جدید در آن واقع است — ثبت با تأیید صریح کاربر */
+  const sortedRangeHit = isNewDoc && activeFy ? coveringSortedRange(activeFy, docDate) : undefined
+  const [pendingAction, setPendingAction] = useState<{ mode: 'draft' | 'finalize'; values: FormValues } | null>(null)
+
+  const buildInput = (values: FormValues): SaveDocInput => ({
+    fyId: values.fyId,
+    docDate: values.docDate,
+    type: values.docType,
+    description: values.description,
+    useGapNo: useGapNo && suggestedGapNo !== null ? true : undefined,
+    rows: values.rows.map((r) => ({
+      id: r.id,
+      accountCode: r.accountCode,
+      accountName: accountLabel(r.accountCode).replace(/^\d+\s*/, ''),
+      tafsil: r.tafsil,
+      costCenter: r.costCenter,
+      project: r.project,
+      debit: parseMoneyInput(r.debit, moneyUnit) ?? 0,
+      credit: parseMoneyInput(r.credit, moneyUnit) ?? 0,
+    })),
+  })
+
+  const saveDraft = form.handleSubmit((values) => {
+    if (locked) {
+      pushToast({ type: 'danger', title: 'سند قفل است', message: 'سند قفل‌شده ویرایش نمی‌شود.' })
+      return
+    }
+    // هشدار ثبت سند در بازه مرتب‌شده — دستور صاحب برنامه بند ۳: ثبت با تأیید کاربر و به‌یاد سپردن برای مرتب‌سازی مجدد
+    if (sortedRangeHit) {
+      setPendingAction({ mode: 'draft', values })
+      return
+    }
+    performDraftSave(values)
+  })
+
+  const performDraftSave = (values: FormValues) => {
+    const input = buildInput(values)
+    if (isEdit && doc) {
+      const res = updateDoc(doc.id, input)
+      pushToast({
+        type: res.ok ? 'success' : 'danger',
+        title: res.ok ? 'ذخیره موقت سند (پیش‌نویس)' : 'ذخیره ممکن نیست',
+        message: res.ok ? res.message : res.reason,
+      })
+      return
+    }
+    if (savedDocId) {
+      const res = updateDoc(savedDocId, input)
+      pushToast({
+        type: res.ok ? 'success' : 'danger',
+        title: res.ok ? 'ذخیره موقت سند (پیش‌نویس)' : 'ذخیره ممکن نیست',
+        message: res.ok ? res.message : res.reason,
+      })
+      return
+    }
+    const created = createDoc(input)
+    setSavedDocId(created.id)
     pushToast({
       type: 'success',
       title: 'ذخیره موقت سند (پیش‌نویس)',
-      message: `${SAMPLE_DATA_LABEL} — منطق ذخیره واقعی Pending تا فاز ۵.`,
+      message: `شماره ثبت: ${toFaDigits(created.regNo)} — برای ثبت دائمی باید بازه شامل تاریخ سند مرتب شود.`,
     })
-  })
+  }
 
   const openFinalize = async () => {
     const ok = await form.trigger()
     if (!ok) {
-      pushToast({ type: 'danger', title: 'قطعی‌کردن ممکن نیست', message: 'ابتدا خطاهای فیلدها را برطرف کنید.' })
+      pushToast({ type: 'danger', title: 'ثبت دائمی ممکن نیست', message: 'ابتدا خطاهای فیلدها را برطرف کنید.' })
       return
     }
     if (!balanced) {
@@ -135,13 +247,50 @@ export function JournalEntryFormPage() {
     setFinalizeOpen(true)
   }
 
-  const finalizeConfirm = () => {
-    pushToast({
-      type: 'success',
-      title: 'قطعی‌کردن سند — رفتار نمایشی',
-      message: 'قطعی واقعی append-only و ثبت دفاتر Pending تا فاز ۵ (DEC-09).',
-    })
+  // زنجیره ثبت دائمی: ذخیره (سند ذخیره‌شده یا جدید) → تأیید → گذار دائمی (گارد مرتب‌سازی — دیالوگ در صورت نیاز)
+  const finalizeConfirm = form.handleSubmit((values) => {
+    if (locked) return
+    if (sortedRangeHit && savedDocId === null) {
+      // سند جدید در بازه مرتب‌شده — ابتدا هشدار ثبت در بازه با تأیید کاربر
+      setPendingAction({ mode: 'finalize', values })
+      return
+    }
+    performFinalize(values)
+  })
+
+  const performFinalize = (values: FormValues) => {
+    let workingId = savedDocId ?? doc?.id ?? null
+    if (!workingId) {
+      const created = createDoc(buildInput(values))
+      workingId = created.id
+      confirmDoc(created.id)
+    } else {
+      const saved = updateDoc(workingId, buildInput(values))
+      if (!saved.ok) {
+        pushToast({ type: 'danger', title: 'ذخیره ممکن نیست', message: saved.reason })
+        return
+      }
+      confirmDoc(workingId)
+    }
+    const fin = finalizeDoc(workingId)
+    if (fin.ok) {
+      pushToast({ type: 'success', title: 'سند به ثبت دائمی رسید', message: fin.message })
+      setFinalizeOpen(false)
+      backToDocuments()
+      return
+    }
     setFinalizeOpen(false)
+    if (fin.reason === 'sort-required') {
+      // دستور صاحب برنامه: برنامه ابتدا مرتب‌سازی بازه را از کاربر می‌خواهد
+      pushToast({
+        type: 'info',
+        title: 'مرتب‌سازی پیش‌نیاز ثبت دائمی است',
+        message: 'فقط اسناد مرتب‌شده به ثبت دائمی می‌روند — بازه تا تاریخ سند را مرتب کنید.',
+      })
+      setSortModalDocId(workingId)
+      return
+    }
+    pushToast({ type: 'danger', title: 'ثبت دائمی ممکن نیست', message: fin.reason })
   }
 
   const addRow = () => {
@@ -154,8 +303,15 @@ export function JournalEntryFormPage() {
   const copyRow = (index: number) => {
     const src = form.getValues(`rows.${index}`)
     if (!src) return
-    append({ ...src })
+    append({ ...src, id: undefined })
     pushToast({ type: 'info', title: 'کپی ردیف', message: `ردیف ${toFaDigits(index + 1)} کپی شد — اکنون ویرایش کنید.` })
+  }
+
+  /** دستور صاحب برنامه: جابجایی سطرها به بالا/پایین در همان سند */
+  const moveRow = (index: number, dir: -1 | 1) => {
+    const target = index + dir
+    if (target < 0 || target >= fields.length) return
+    move(index, target)
   }
 
   const focusNextRowAccount = (index: number) => {
@@ -209,16 +365,19 @@ export function JournalEntryFormPage() {
 
   return (
     <PageFrame
-      moduleLabel="ثبت سند حسابداری"
-      title="ثبت سند حسابداری"
+      moduleLabel={isEdit ? 'ویرایش سند حسابداری' : 'ثبت سند حسابداری'}
+      title={isEdit ? `ویرایش سند ${toFaDigits(doc?.docNo ?? 0)}` : 'ثبت سند حسابداری'}
       contentLabel="فرم ثبت سند حسابداری — داده نمونه"
       toolbar={
         <>
-          <Button variant="secondary" size="sm" icon={<span aria-hidden="true">💾</span>} onClick={saveDraft}>
+          <Button variant="secondary" size="sm" icon={<span aria-hidden="true">💾</span>} onClick={saveDraft} disabled={locked}>
             ذخیره موقت (Ctrl+S)
           </Button>
-          <Button variant="primary" size="sm" onClick={openFinalize}>
-            قطعی‌کردن (Ctrl+Enter)
+          <Button variant="primary" size="sm" onClick={openFinalize} disabled={locked}>
+            ثبت دائمی (Ctrl+Enter)
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => setImportOpen(true)} disabled={locked}>
+            درون‌ریزی از سند دیگر
           </Button>
           <Button variant="secondary" size="sm" onClick={() => window.print()}>
             پیش‌نمایش چاپ
@@ -232,24 +391,13 @@ export function JournalEntryFormPage() {
           <div className="hd-journal__docno">
             <span className="hd-field__label">شماره سند</span>
             <span className="hd-docno">
-              <bdi className="hd-isolate hd-tabular">{SAMPLE_DOC_NO}</bdi>
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label="کپی شماره سند"
-                onClick={() => {
-                  try {
-                    void navigator.clipboard?.writeText(String(SAMPLE_DOC_NO))
-                    pushToast({ type: 'success', title: 'شماره سند کپی شد' })
-                  } catch {
-                    pushToast({ type: 'warning', title: 'کپی در دسترس نیست' })
-                  }
-                }}
-              >
-                کپی
-              </Button>
+              <bdi className="hd-isolate hd-tabular">{doc ? toFaDigits(doc.docNo) : '—'}</bdi>
             </span>
-            <span className="hd-docno__note">شماره از سرویس شماره‌گذاری مرکزی (نمونه) — رندر لاتین isolate</span>
+            <span className="hd-docno__note">
+              {isEdit
+                ? `شماره ${doc?.sorted ? 'دائمی (مرتب‌شده)' : 'موقت'} — پس از مرتب‌سازی بازه، شماره دائمی تخصیص می‌یابد`
+                : 'شماره پس از ذخیره از سرویس شماره‌گذاری تخصیص می‌یابد'}
+            </span>
           </div>
           <ShamsiDateField
             label="تاریخ سند (شمسی)"
@@ -261,9 +409,11 @@ export function JournalEntryFormPage() {
           <Select
             label="سال مالی"
             aria-label="سال مالی"
-            value={SAMPLE_FISCAL_YEAR === '۱۴۰۵' ? '1405' : '1405'}
-            options={[{ value: '1405', label: '۱۴۰۵ (نمونه)' }]}
-            disabled
+            value={fyId}
+            disabled={isEdit}
+            errorText={form.formState.errors.fyId?.message}
+            options={fys.map((f) => ({ value: f.id, label: `سال مالی ${f.label}` }))}
+            {...form.register('fyId')}
           />
           <Select
             label="نوع سند"
@@ -284,13 +434,17 @@ export function JournalEntryFormPage() {
             <Badge tone="warning" dot>
               {SAMPLE_DATA_LABEL}
             </Badge>
-            <span>وضعیت: پیش‌نویس (State Machine) | ثبت‌کننده: {SAMPLE_REGISTRAR}</span>
+            <span>
+              وضعیت: {doc ? DOC_STATUS_LABEL[doc.status] : 'سند جدید (ثبت موقت)'} | ثبت‌کننده: {SAMPLE_REGISTRAR}
+            </span>
           </div>
         </section>
 
         <section className="hd-journal__rows" aria-label="جدول ردیف‌های سند">
           <table className="hd-rows-table">
-            <caption className="hd-visually-hidden">ردیف‌های سند: حساب، تفصیلی، مرکز هزینه، پروژه، بدهکار، بستانکار</caption>
+            <caption className="hd-visually-hidden">
+              ردیف‌های سند: حساب، تفصیلی، مرکز هزینه، پروژه، بدهکار، بستانکار و عملیات جابجایی
+            </caption>
             <thead>
               <tr>
                 <th scope="col">#</th>
@@ -363,6 +517,22 @@ export function JournalEntryFormPage() {
                   </td>
                   <td>
                     <span className="hd-row-actions">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`انتقال ردیف ${toFaDigits(i + 1)} یک سطر بالاتر`}
+                        disabled={i === 0}
+                        onClick={() => moveRow(i, -1)}
+                        icon={<span aria-hidden="true">↑</span>}
+                      />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`انتقال ردیف ${toFaDigits(i + 1)} یک سطر پایین‌تر`}
+                        disabled={i === fields.length - 1}
+                        onClick={() => moveRow(i, 1)}
+                        icon={<span aria-hidden="true">↓</span>}
+                      />
                       <Button variant="ghost" size="sm" aria-label={`کپی ردیف ${toFaDigits(i + 1)} (Ctrl+D)`} onClick={() => copyRow(i)}>
                         کپی
                       </Button>
@@ -381,9 +551,14 @@ export function JournalEntryFormPage() {
               ))}
             </tbody>
           </table>
-          <Button variant="secondary" size="sm" onClick={addRow} aria-keyshortcuts="Alt+N" id="journal-add-row">
-            افزودن ردیف (Alt+N)
-          </Button>
+          <span className="hd-row-actions">
+            <Button variant="secondary" size="sm" onClick={addRow} aria-keyshortcuts="Alt+N" id="journal-add-row">
+              افزودن ردیف (Alt+N)
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setImportOpen(true)} disabled={locked}>
+              درون‌ریزی ردیف‌ها از سند دیگر
+            </Button>
+          </span>
         </section>
 
         <section className="hd-journal__totals hd-glass-strong" aria-label="جمع سند و وضعیت تراز" data-testid="journal-totals">
@@ -403,16 +578,120 @@ export function JournalEntryFormPage() {
 
         {onFieldError(form.formState.errors)}
 
+        {/* هشدارهای صاحب برنامه — بند ۱ تا ۳ دستور ۱۴۰۵/۰۹/۱۸ */}
+        {sums.debit + sums.credit > 0 && !balanced && (
+          <p className="hd-warn-alert" role="alert" data-testid="warn-unbalanced">
+            هشدار سند ناتراز: جمع بدهکار و بستانکار برابر نیست — اختلاف {displayMoney(diff, moneyUnit).amount} {unitLabel}. تا
+            زمانی که سند تراز نشود، ذخیره و ثبت دائمی انجام نمی‌شود.
+          </p>
+        )}
+        {mismatches.length > 0 && (
+          <p className="hd-warn-alert" role="alert" data-testid="warn-nature">
+            هشدار مغایرت ماهیت حساب:{' '}
+            {mismatches
+              .map(
+                (m) =>
+                  `ردیف ${toFaDigits(m.rowNo)} — حساب ${m.accountCode} ${m.accountName} با ماهیت «${NATURE_LABEL[m.nature]}» در سمت ${m.side === 'debit' ? 'بدهکار' : 'بستانکار'} قرار گرفته است`,
+              )
+              .join('؛ ')}
+            . برای ثبت این‌گونه ردیف‌ها، ماهیت حساب در صفحه کدینگ باید «هر دو» تعیین شود.
+          </p>
+        )}
+        {suggestedGapNo !== null && (
+          <p className="hd-warn-alert" role="alert" data-testid="warn-gap-no">
+            هشدار شماره جا افتاده: شماره‌های {gapNos.slice(0, 8).map((n) => toFaDigits(n)).join('، ')}
+            {gapNos.length > 8 ? ' و …' : ''} در شماره‌گذاری سال مالی خالی مانده‌اند.
+            <Checkbox
+              checked={useGapNo}
+              onChange={(e) => setUseGapNo(e.target.checked)}
+              label={`ثبت این سند به‌صورت خودکار با شماره جا افتاده ${toFaDigits(suggestedGapNo)}`}
+              id="use-gap-no"
+            />
+          </p>
+        )}
+        {sortedRangeHit && (
+          <p className="hd-warn-alert" role="alert" data-testid="warn-sorted-range">
+            هشدار: تاریخ این سند در بازه مرتب‌شده ({formatJalali(sortedRangeHit.from)} تا {formatJalali(sortedRangeHit.to)}) قرار
+            دارد. با تأیید شما ثبت می‌شود و سیستم این سند را به یاد می‌سپارد؛ در نخستین مرتب‌سازی بعدیِ این بازه، شماره‌ها با
+            احتساب این سند دوباره چیده می‌شوند.
+          </p>
+        )}
+
         <p className="hd-page-footnote hd-no-print">
-          میان‌برها: Enter پرش به ردیف بعد | Alt+N ردیف جدید | Ctrl+D کپی ردیف فعلی | Ctrl+S ذخیره موقت |
-          Ctrl+Enter قطعی‌کردن با دیالوگ دومرحله‌ای — فهرست کامل در راهنما (Topbar).
+          میان‌برها: Enter پرش به ردیف بعد | Alt+N ردیف جدید | Ctrl+D کپی ردیف فعلی | دکمه‌های ↑↓ جابجایی سطر |
+          Ctrl+S ذخیره موقت | Ctrl+Enter ثبت دائمی با گارد مرتب‌سازی — پس از ذخیره، همه تغییرات در لاگ ثبت می‌شود.
         </p>
       </div>
+
+      <ImportRowsPicker
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onPick={(picked) => {
+          for (const r of picked) {
+            append({
+              accountCode: r.accountCode,
+              tafsil: r.tafsil,
+              costCenter: r.costCenter,
+              project: r.project,
+              debit: r.debit > 0 ? String(r.debit) : '',
+              credit: r.credit > 0 ? String(r.credit) : '',
+            })
+          }
+          pushToast({
+            type: 'success',
+            title: 'درون‌ریزی ردیف‌ها',
+            message: `${toFaDigits(picked.length)} ردیف از سند مبدأ به سند جاری افزوده شد — پس از ذخیره در لاگ ثبت می‌شود.`,
+          })
+        }}
+      />
+
+      <SortDocsModal
+        open={sortModalDocId !== null}
+        onClose={() => setSortModalDocId(null)}
+        finalizeDocIdAfterSort={sortModalDocId ?? undefined}
+        suggestedToDate={form.getValues('docDate')}
+      />
+
+      <Modal
+        open={pendingAction !== null}
+        onClose={() => setPendingAction(null)}
+        title="ثبت سند در بازه مرتب‌شده — هشدار و تأیید"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setPendingAction(null)}>
+              انصراف
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                if (!pendingAction) return
+                const mode = pendingAction.mode
+                const values = pendingAction.values
+                setPendingAction(null)
+                if (mode === 'draft') performDraftSave(values)
+                else performFinalize(values)
+              }}
+            >
+              ثبت می‌کنم و می‌دانم بازه بعداً دوباره مرتب می‌شود
+            </Button>
+          </>
+        }
+      >
+        <p>
+          تاریخ این سند ({formatJalali(docDate)}) داخل بازه‌ای است که قبلاً مرتب‌سازی و شماره‌گذاری دائمی شده است (از{' '}
+          {sortedRangeHit ? formatJalali(sortedRangeHit.from) : '—'} تا {sortedRangeHit ? formatJalali(sortedRangeHit.to) : '—'}).
+        </p>
+        <p className="hd-sort-modal__hint">
+          در صورت تأیید، سند ثبت می‌شود و این بازه در سیستم علامت می‌خورد؛ هر زمان که مرتب‌سازی این بازه را اجرا کنید،
+          شماره‌ها با احتساب همین سندِ جدید بر اساس تاریخ سند دوباره چیده می‌شوند و شماره جدیدِ هر سند، شماره دائمی آن
+          خواهد بود.
+        </p>
+      </Modal>
 
       <Modal
         open={finalizeOpen}
         onClose={() => setFinalizeOpen(false)}
-        title={finalizeStep === 1 ? 'قطعی‌کردن سند — مرحله ۱: مرور خلاصه' : 'قطعی‌کردن سند — مرحله ۲: تأیید صریح'}
+        title={finalizeStep === 1 ? 'ثبت دائمی سند — مرحله ۱: مرور خلاصه' : 'ثبت دائمی سند — مرحله ۲: تأیید صریح'}
         footer={
           finalizeStep === 1 ? (
             <>
@@ -428,8 +707,8 @@ export function JournalEntryFormPage() {
               <Button variant="secondary" onClick={() => setFinalizeStep(1)}>
                 بازگشت به مرور
               </Button>
-              <Button variant="primary" onClick={finalizeConfirm} disabled={!explicitConfirm}>
-                قطعی‌کردن سند
+              <Button variant="primary" onClick={() => void finalizeConfirm()} disabled={!explicitConfirm}>
+                ثبت دائمی سند
               </Button>
             </>
           )
@@ -437,18 +716,23 @@ export function JournalEntryFormPage() {
       >
         {finalizeStep === 1 ? (
           <div className="hd-finalize-summary">
-            <p>خلاصه سند شماره <bdi className="hd-isolate hd-tabular">{SAMPLE_DOC_NO}</bdi>:</p>
+            <p>خلاصه سند جاری:</p>
             <ul className="hd-finalize-summary__list">
               <li>تعداد ردیف‌ها: {toFaDigits(rows.length)}</li>
               <li>جمع بدهکار: {moneyFa(sums.debit, moneyUnit)}</li>
               <li>جمع بستانکار: {moneyFa(sums.credit, moneyUnit)}</li>
               <li>اختلاف: {moneyFa(diff, moneyUnit)}</li>
+              <li>وضعیت تراز: {balanced ? 'تراز است' : 'ناتراز — ثبت دائمی ممکن نیست'}</li>
               <li>
-                وضعیت تراز: {balanced ? 'تراز است' : 'ناتراز — قطعی‌کردن ممکن نیست'}
+                مغایرت ماهیت حساب:{' '}
+                {mismatches.length === 0
+                  ? 'مطابقت کامل'
+                  : `${toFaDigits(mismatches.length)} ردیف با ماهیت حساب هم‌خوانی ندارد (باید بررسی شود)`}
               </li>
             </ul>
             <p className="hd-finalize-summary__note">
-              پس از قطعی‌کردن، سند append-only می‌شود و ویرایش/حذف ممنوع است؛ بازگشایی فقط پیش از ثبت دفاتر (DEC-09).
+              شرط ثبت دائمی: بازه تاریخ شامل این سند باید مرتب‌شده باشد؛ در صورت نیاز برنامه ابتدا مرتب‌سازی را از شما
+              می‌خواهد. پس از ثبت دائمی، سند append-only می‌شود و قابلیت قفل پیدا می‌کند (دستور صاحب برنامه).
             </p>
           </div>
         ) : (
@@ -456,13 +740,21 @@ export function JournalEntryFormPage() {
             <Checkbox
               checked={explicitConfirm}
               onChange={(e) => setExplicitConfirm(e.target.checked)}
-              label="مرحله تأیید صریح: از قطعی‌کردن این سند مطمئن هستم (الزام دیالوگ دومرحله‌ای)"
+              label="مرحله تأیید صریح: از ثبت دائمی این سند مطمئن هستم (الزام دیالوگ دومرحله‌ای)"
               id="finalize-confirm"
             />
-            <p className="hd-finalize-summary__note">این رفتار نمایشی است — قطعی واقعی و ثبت دفاتر Pending تا فاز ۵.</p>
+            <p className="hd-finalize-summary__note">
+              رفتار روی داده نمونه اجرا می‌شود ({SAMPLE_DATA_LABEL}) — منطق دفاتر قانونی فاز ۵.
+            </p>
           </div>
         )}
       </Modal>
     </PageFrame>
   )
+}
+
+export function JournalEntryFormPage() {
+  const editingDocId = useSessionStore((s) => s.editingDocId)
+  const doc = useDomainStore((s) => (editingDocId ? s.docs.find((d) => d.id === editingDocId) : undefined))
+  return <JournalForm key={editingDocId ?? 'new'} doc={doc ?? null} />
 }

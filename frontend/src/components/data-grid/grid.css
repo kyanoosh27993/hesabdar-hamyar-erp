@@ -129,6 +129,12 @@
 
 .hd-grid-th__filter[data-active='true'] {
   color: var(--hd-color-primary);
+  background: color-mix(in srgb, var(--hd-color-primary) 14%, transparent);
+  border-radius: var(--hd-radius-sm);
+  inline-size: calc(var(--hd-space-4) + var(--hd-space-1));
+  block-size: calc(var(--hd-space-4) + var(--hd-space-1));
+  align-items: center;
+  justify-content: center;
 }
 
 .hd-grid-th__filter:hover {
@@ -203,6 +209,59 @@
 
 .hd-grid-cell--actions {
   justify-content: flex-end;
+  gap: var(--hd-space-1);
+}
+
+/* کلیدهای آیکنی مستقیم روی هر سطر (ویرایش/حذف/پرینت/لاگ + kebab — دستور صاحب برنامه) */
+.hd-grid-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: var(--hd-button-height-sm-max);
+  inline-size: var(--hd-button-height-sm-max);
+  border-radius: var(--hd-radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--hd-color-text-secondary);
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.hd-grid-icon-btn:hover {
+  background: color-mix(in srgb, var(--hd-color-primary) 12%, transparent);
+  color: var(--hd-color-primary);
+  border-color: color-mix(in srgb, var(--hd-color-primary) 35%, transparent);
+}
+
+.hd-grid-icon-btn:focus-visible {
+  outline: 2px solid var(--hd-color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* آیکن داخل دکمه آیکنی — اندازه صریح (درس F-12) */
+.hd-grid-icon-btn svg {
+  inline-size: var(--hd-space-4);
+  block-size: var(--hd-space-4);
+}
+
+/* ستون مرتب‌شده — رنگ آماده‌ای ملایم + خط زیرین (سورت همیشه قابل تشخیص باشد) */
+.hd-grid-th[aria-sort='ascending'],
+.hd-grid-th[aria-sort='descending'] {
+  background: color-mix(in srgb, var(--hd-color-primary) 10%, transparent);
+  box-shadow: inset 0 calc(var(--hd-doc-status-dot) / -2) 0 var(--hd-color-primary);
+}
+
+/* نشانه‌گر سورت خنثی روی سرستون‌های سورت‌پذیر — با هاور پیدا می‌شود */
+.hd-grid-th[aria-sort='none'] .hd-grid-th__sort::after {
+  content: '▲';
+  font-size: var(--hd-font-table);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.hd-grid-th[aria-sort='none'] .hd-grid-th__sort:hover::after {
+  opacity: 0.55;
 }
 
 .hd-grid-cell--select {

@@ -65,8 +65,9 @@ describe('سنجه کیبورد-only — ثبت سند ۳ ردیفی', () => {
     await track(() => user.click(within(dialog).getByRole('button', { name: 'ادامه به مرحله تأیید' })))
     const step2 = await screen.findByRole('dialog', { name: /مرحله ۲/ })
     await track(() => user.click(within(step2).getByRole('checkbox')))
-    await track(() => user.click(within(step2).getByRole('button', { name: 'قطعی‌کردن سند' })))
-    await waitFor(() => expect(screen.getByText(/قطعی‌کردن سند — رفتار نمایشی/)).toBeInTheDocument())
+    await track(() => user.click(within(step2).getByRole('button', { name: 'ثبت دائمی سند' })))
+    // فاز ۳.۵: ثبت دائمی فقط پس از مرتب‌سازی بازه — برنامه دیالوگ مرتب‌سازی را می‌گشاید
+    await waitFor(() => expect(screen.getByRole('dialog', { name: /پیش‌نیاز ثبت دائمی/ })).toBeInTheDocument())
 
     const elapsed = Date.now() - t0
     // ثبت شاهد اجرا در خروجی — عدد واقعی این محیط (jsdom) است و ادعای دستگاه کاربر نیست
