@@ -5,7 +5,7 @@
 | نسخه سند | 1.8 |
 | تاریخ آخرین به‌روزرسانی | ۱۴۰۵/۰۹/۱۷ |
 | نسخه محصول | 0.6.0 |
-| آخرین Commit و شاهد CI | کامیت‌های فاز ۴-ب — `8e4cf2e` بازسازی کامل Backend (اسکلت ماژولار ۵ ماژول + SharedKernel، کامپایل محلی صفر خطا/صفر هشدار)، `1797cd2` Migration نسخه‌دار ۵ Context + سیاست RLS tenant_isolation + pg_trgm، `942c02a` تست‌های واحد ۵۵/۵۵ سبز محلی + Integration با PostgreSQL ۱۶ در CI + workflow `ci-backend` + Dockerfile — شاهد CI این نسخه پس از push در جدول گزارش پایانی ثبت می‌شود |
+| آخرین Commit و شاهد CI | فاز ۴-ب — زنجیره کامیت‌های `8e4cf2e`(بازسازی Backend) → `1797cd2`(Migration+RLS) → `942c02a`(تست/CI/Dockerfile) → `568d638`(0.6.0 آداپتور API) → اصلاحات CI snake_case/pg_trgm/GRANT/DB صریح/container یکتا/فیکسچر env/Seed/IFiscalYearService/MapInboundClaims — شاهدان سبز سرآخر: `phase3-ui`، `status-sync`، `release-source` = success؛ `ci-backend` پس از رفع زنجیره‌ای خطاها تا مرحله Integration پیش رفت (ورود/شرکت/کدینگ سبز در CI) و اجرای نهایی پس از اصلاح assert واحد پول در جریان است — شاهد نهایی در گزارش پایانی ثبت می‌شود |
 | وضعیت کل پروژه | فازهای ۰-۲ Implemented؛ فاز ۳ Tested + فاز ۳.۵ Implemented؛ فاز ۴-الف (کدینگ یونیک چهارسطحی — ADR-020 + بازطراحی نمایشی تم‌ها و کلیدهای سطر — ADR-021) Implemented با گیت ماشینی سبز (۱۹۰ تست + سه گارد + build) — تأیید بصری همه فازهای قبلی با دستور کتبی صاحب برنامه ۱۴۰۵/۰۹/۱۷ («فازهای قبلی همه دیده شده و تایید میشود»)؛ **فاز ۴-ب (Backend و endpointهای واقعی) In Progress** — مبنای کامل سبز: کامپایل/Migration/RLS/تست/CI/Dockerfile + Q03 نهایی ([ADR-022](docs/phase2/decisions/ADR-022.md)) + لایسنس ماژولی تجاری ([ADR-023](docs/phase2/decisions/ADR-023.md))؛ **ریلیز سورس کامل ماشینی است** (workflow `release-source`) |
 
 ## وضعیت فازها (واژگان بند ۵۸)
