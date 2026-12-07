@@ -60,7 +60,7 @@ jobs:
           dotnet ef database update --context Hesabdar.Modules.FiscalCalendar.Infrastructure.FiscalCalendarDbContext --startup-project src/backend/src/Hesabdar.Api.Host --project src/backend/Modules/FiscalCalendar/Infrastructure --no-build
           dotnet ef database update --context Hesabdar.Modules.Currency.Infrastructure.CurrencyDbContext --startup-project src/backend/src/Hesabdar.Api.Host --project src/backend/Modules/Currency/Infrastructure --no-build
           dotnet ef database update --context Hesabdar.Modules.DocumentJournal.Infrastructure.LedgerDbContext --startup-project src/backend/src/Hesabdar.Api.Host --project src/backend/Modules/DocumentJournal/Infrastructure --no-build
-          sudo docker exec pg psql -U postgres -c "GRANT USAGE ON ALL SCHEMAS IN DATABASE postgres TO hesabdar_app;"
+          sudo docker exec pg psql -U postgres -c "GRANT USAGE ON SCHEMA identity, subscription, fiscal_calendar, currency, ledger, public TO hesabdar_app;"
           sudo docker exec pg psql -U postgres -c "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA identity, subscription, fiscal_calendar, currency, ledger TO hesabdar_app;"
           sudo docker exec pg psql -U postgres -c "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA identity TO hesabdar_app;"
 
