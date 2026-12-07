@@ -15,7 +15,6 @@ on:
 
 permissions:
   contents: write
-  administration: write
 
 jobs:
   release:
@@ -76,13 +75,3 @@ jobs:
             --title "بسته کامل سورس پروژه — v${{ steps.ver.outputs.version }}" \
             --notes-file release-notes.md \
             "hesabdar-erp-source-v${{ steps.ver.outputs.version }}.zip"
-
-      - name: Sync repository About with current version
-        if: steps.ver.outputs.exists == 'false'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api -X PATCH "repos/${{ github.repository }}" \
-            -f description="حسابدار همیار ERP — نرم‌افزار حسابداری فارسی RTL | نسخه جاری: v${{ steps.ver.outputs.version }} | آخرین ریلیز سورس کامل: releases/latest" \
-            >/dev/null && echo "✓ توضیح مخزن (About) هم‌گام شد." \
-            || echo "! به‌روزرسانی About ناموفق — مجوز administration نداشت؛ ریلیز همچنان کامل است."
