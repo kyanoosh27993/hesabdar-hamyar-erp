@@ -1,0 +1,536 @@
+/* حسابدار همیار ERP — استایل واحد کامپوننت‌های پایه (توکن‌محور — ماتریس گلس بخش ۴) */
+
+/* ---------- Button ---------- */
+.hd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hd-space-2);
+  font-family: inherit;
+  font-size: var(--hd-font-body);
+  font-weight: 500;
+  border: 1px solid var(--hd-color-border);
+  border-radius: var(--hd-radius-md);
+  padding-inline: var(--hd-space-3);
+  block-size: var(--hd-button-height-md);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  color: var(--hd-color-text-primary);
+  background: transparent;
+  min-inline-size: var(--hd-space-8);
+}
+
+.hd-btn:focus-visible {
+  outline: 2px solid var(--hd-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.hd-btn--sm {
+  block-size: var(--hd-button-height-sm);
+  min-block-size: var(--hd-button-height-sm);
+  max-block-size: var(--hd-button-height-sm-max);
+  font-size: var(--hd-font-table);
+  padding-inline: var(--hd-space-2);
+}
+
+.hd-btn--primary {
+  background: var(--hd-color-primary);
+  border-color: var(--hd-color-primary);
+  color: var(--hd-color-text-on-accent);
+}
+.hd-btn--primary:hover {
+  background: var(--hd-color-primary);
+  opacity: 0.9;
+}
+.hd-btn--secondary {
+  background: var(--hd-glass-surface);
+}
+.hd-btn--secondary:hover {
+  background: var(--hd-color-bg-secondary);
+}
+.hd-btn--ghost {
+  border-color: transparent;
+}
+.hd-btn--ghost:hover {
+  background: var(--hd-color-bg-secondary);
+}
+.hd-btn--danger {
+  background: transparent;
+  border-color: var(--hd-color-danger);
+  color: var(--hd-color-danger);
+}
+.hd-btn--danger:hover {
+  background: var(--hd-color-danger);
+  color: var(--hd-color-text-on-accent);
+}
+.hd-btn:disabled,
+.hd-btn--loading {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ---------- Field / Input / Select ---------- */
+.hd-field {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--hd-space-1);
+  min-inline-size: 0;
+}
+
+.hd-field__label {
+  font-size: var(--hd-font-table);
+  font-weight: 500;
+  color: var(--hd-color-text-secondary);
+}
+
+.hd-field__control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.hd-input,
+.hd-select {
+  font-family: inherit;
+  font-size: var(--hd-font-body);
+  color: var(--hd-color-text-primary);
+  background: var(--hd-glass-surface);
+  border: 1px solid var(--hd-color-border);
+  border-radius: var(--hd-radius-sm);
+  padding-block: calc(var(--hd-space-1) + 1px);
+  padding-inline: var(--hd-space-3);
+  min-block-size: var(--hd-button-height-md);
+  inline-size: 100%;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.hd-input:hover,
+.hd-select:hover {
+  border-color: var(--hd-color-primary);
+}
+
+.hd-input:focus-visible,
+.hd-select:focus-visible {
+  outline: 2px solid var(--hd-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.hd-input::placeholder {
+  color: var(--hd-color-text-secondary);
+  opacity: 0.8;
+}
+
+.hd-input--error {
+  border-color: var(--hd-color-danger);
+}
+
+.hd-field__suffix {
+  position: absolute;
+  inset-inline-end: var(--hd-space-2);
+  font-size: var(--hd-font-table);
+  color: var(--hd-color-text-secondary);
+  pointer-events: none;
+}
+
+.hd-field__hint {
+  font-size: var(--hd-font-table);
+  color: var(--hd-color-text-secondary);
+}
+
+.hd-field-error {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hd-space-1);
+  font-size: var(--hd-font-table);
+  color: var(--hd-color-danger);
+}
+
+/* ---------- Checkbox ---------- */
+.hd-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+
+.hd-check__input {
+  block-size: var(--hd-space-4);
+  inline-size: var(--hd-space-4);
+  accent-color: var(--hd-color-primary);
+  cursor: pointer;
+}
+
+.hd-check__input:focus-visible {
+  outline: 2px solid var(--hd-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.hd-check__label {
+  font-size: var(--hd-font-body);
+  color: var(--hd-color-text-primary);
+  cursor: pointer;
+}
+
+/* ---------- Switch ---------- */
+.hd-switch-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+
+.hd-switch {
+  position: relative;
+  inline-size: var(--hd-space-8);
+  block-size: var(--hd-space-4);
+  border-radius: var(--hd-radius-pill);
+  border: 1px solid var(--hd-color-border);
+  background: var(--hd-color-bg-secondary);
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s ease;
+}
+
+.hd-switch--on {
+  background: var(--hd-color-primary);
+  border-color: var(--hd-color-primary);
+}
+
+.hd-switch:focus-visible {
+  outline: 2px solid var(--hd-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.hd-switch__thumb {
+  position: absolute;
+  inset-block-start: calc(var(--hd-space-unit) - 1px);
+  inset-inline-start: calc(var(--hd-space-unit) - 1px);
+  inline-size: var(--hd-space-3);
+  block-size: var(--hd-space-3);
+  border-radius: var(--hd-radius-pill);
+  background: var(--hd-color-text-primary);
+  transition: transform 0.15s ease;
+}
+
+.hd-switch--on .hd-switch__thumb {
+  transform: translateX(calc(var(--hd-space-4) * -1));
+  background: var(--hd-color-text-on-accent);
+}
+
+.hd-switch__label {
+  font-size: var(--hd-font-body);
+  color: var(--hd-color-text-primary);
+  cursor: pointer;
+}
+
+/* ---------- Badge ---------- */
+.hd-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hd-space-1);
+  border-radius: var(--hd-radius-pill);
+  background: var(--hd-color-bg-secondary);
+  border: 1px solid var(--hd-color-border);
+  padding-inline: var(--hd-space-2);
+  padding-block: calc(var(--hd-space-1) - 1px);
+  font-size: var(--hd-font-table);
+  color: var(--hd-color-text-primary);
+  white-space: nowrap;
+}
+
+.hd-badge__dot {
+  inline-size: var(--hd-doc-status-dot);
+  block-size: var(--hd-doc-status-dot);
+  border-radius: var(--hd-radius-pill);
+  background: var(--hd-badge-tone);
+  flex: none;
+}
+
+.hd-badge__icon {
+  inline-size: var(--hd-space-3);
+  block-size: var(--hd-space-3);
+  color: var(--hd-badge-tone);
+}
+
+.hd-badge__text {
+  font-weight: 500;
+}
+
+.hd-badge-group {
+  display: inline-flex;
+  gap: var(--hd-space-2);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* ---------- Skeleton ---------- */
+.hd-skeleton-block {
+  display: block;
+  inline-size: 100%;
+}
+
+.hd-skeleton-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-2);
+}
+
+.hd-skeleton-line {
+  display: block;
+  block-size: var(--hd-space-3);
+  inline-size: 100%;
+}
+
+/* ---------- EmptyState ---------- */
+.hd-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hd-space-3);
+  padding: var(--hd-space-8) var(--hd-space-6);
+  text-align: center;
+  border: 1px dashed var(--hd-color-border);
+  border-radius: var(--hd-radius-glass);
+  background: var(--hd-glass-surface);
+  box-shadow: var(--hd-shadow-1);
+}
+
+.hd-empty--danger {
+  border-color: var(--hd-color-danger);
+}
+
+.hd-empty__icon {
+  color: var(--hd-color-text-secondary);
+}
+
+.hd-empty__icon .hd-icon {
+  inline-size: var(--hd-space-7);
+  block-size: var(--hd-space-7);
+}
+
+.hd-empty__title {
+  margin: 0;
+  font-size: var(--hd-font-subtitle);
+  font-weight: 700;
+  color: var(--hd-color-text-primary);
+}
+
+.hd-empty__description {
+  margin: 0;
+  font-size: var(--hd-font-body);
+  color: var(--hd-color-text-secondary);
+  max-inline-size: calc(var(--hd-space-12) * 3);
+}
+
+/* ---------- Tooltip (مات — خوانایی + کنتراست) ---------- */
+.hd-tooltip {
+  position: fixed;
+  inset-inline-start: var(--hd-tip-x, 50vw);
+  inset-block-start: var(--hd-tip-y, 50vh);
+  z-index: var(--hd-z-tooltip);
+  background: var(--hd-color-bg-secondary);
+  color: var(--hd-color-text-primary);
+  border: 1px solid var(--hd-color-border);
+  border-radius: var(--hd-radius-sm);
+  box-shadow: var(--hd-shadow-2);
+  padding: calc(var(--hd-space-1) + 1px) var(--hd-space-2);
+  font-size: var(--hd-font-table);
+  max-inline-size: calc(var(--hd-space-12) * 2);
+  pointer-events: none;
+}
+
+.hd-tooltip--top {
+  transform: translate(-50%, calc(-100% - var(--hd-space-1)));
+}
+
+.hd-tooltip--bottom {
+  transform: translate(-50%, var(--hd-space-1));
+}
+
+/* ---------- Popover / Dropdown (Standard گلس — بخش ۴.۱) ---------- */
+.hd-pop-layer {
+  position: fixed;
+  inset-inline-start: var(--hd-pop-x, 50vw);
+  inset-block-start: var(--hd-pop-y, 50vh);
+  z-index: var(--hd-z-popover);
+  visibility: var(--hd-pop-ready, hidden);
+  background: var(--hd-glass-surface);
+  backdrop-filter: blur(var(--hd-glass-blur));
+  -webkit-backdrop-filter: blur(var(--hd-glass-blur));
+  border: 1px solid var(--hd-color-border);
+  border-radius: var(--hd-radius-glass);
+  box-shadow: var(--hd-shadow-2);
+  padding: var(--hd-space-2);
+  min-inline-size: calc(var(--hd-space-12) * 1.8);
+  max-inline-size: calc(var(--hd-space-12) * 3.4);
+  max-block-size: calc(var(--hd-space-12) * 4);
+  overflow-block: auto;
+}
+
+/* ---------- Modal (Strong — بخش ۴.۱) ---------- */
+.hd-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--hd-color-bg);
+  opacity: 0.5;
+}
+
+.hd-modal-layer {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--hd-space-4);
+}
+
+.hd-modal-layer:focus-visible {
+  outline: 2px solid var(--hd-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.hd-modal {
+  inline-size: min(calc(var(--hd-space-12) * 4.6), 100%);
+  max-block-size: calc(100vh - var(--hd-space-8));
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-3);
+  padding: var(--hd-space-5);
+  box-shadow: var(--hd-shadow-3);
+}
+
+.hd-modal--lg {
+  inline-size: min(calc(var(--hd-space-12) * 7), 100%);
+}
+
+.hd-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hd-space-3);
+}
+
+.hd-modal__title {
+  margin: 0;
+  font-size: var(--hd-font-title);
+  font-weight: 700;
+  color: var(--hd-color-text-primary);
+}
+
+.hd-modal__body {
+  overflow-block: auto;
+  font-size: var(--hd-font-body);
+  color: var(--hd-color-text-primary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-3);
+}
+
+.hd-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--hd-space-2);
+  flex-wrap: wrap;
+}
+
+/* ---------- NotificationHost / Toast (پله notification) ---------- */
+.hd-notifications {
+  position: fixed;
+  inset-block-end: var(--hd-space-4);
+  inset-inline-end: var(--hd-space-4);
+  inline-size: min(calc(var(--hd-space-12) * 3.4), calc(100vw - var(--hd-space-8)));
+}
+
+.hd-notifications__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-2);
+}
+
+.hd-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--hd-space-2);
+  background: var(--hd-glass-surface-strong);
+  backdrop-filter: blur(var(--hd-glass-blur));
+  -webkit-backdrop-filter: blur(var(--hd-glass-blur));
+  border: 1px solid var(--hd-color-border);
+  border-inline-start: 3px solid var(--hd-toast-tone);
+  border-radius: var(--hd-radius-md);
+  box-shadow: var(--hd-shadow-2);
+  padding: var(--hd-space-2) var(--hd-space-3);
+}
+
+.hd-toast--info {
+  --hd-toast-tone: var(--hd-color-info);
+}
+.hd-toast--success {
+  --hd-toast-tone: var(--hd-color-success);
+}
+.hd-toast--warning {
+  --hd-toast-tone: var(--hd-color-warning);
+}
+.hd-toast--danger {
+  --hd-toast-tone: var(--hd-color-danger);
+}
+
+.hd-toast__icon {
+  color: var(--hd-toast-tone);
+  flex: none;
+  margin-block-start: var(--hd-space-1);
+}
+
+.hd-toast__content {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-inline-size: 0;
+}
+
+.hd-toast__title {
+  font-size: var(--hd-font-body);
+  font-weight: 500;
+  color: var(--hd-color-text-primary);
+}
+
+.hd-toast__message {
+  font-size: var(--hd-font-table);
+  color: var(--hd-color-text-secondary);
+}
+
+.hd-toast__close {
+  background: transparent;
+  border: none;
+  color: var(--hd-color-text-secondary);
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+}
+
+.hd-toast__close:hover {
+  color: var(--hd-color-text-primary);
+}
+
+.hd-toast__close:focus-visible {
+  outline: 2px solid var(--hd-color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---------- Spinner ---------- */
+.hd-icon-spin {
+  animation: hd-spin 0.9s linear infinite;
+}
+
+@keyframes hd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hd-icon-spin {
+    animation: none;
+  }
+}

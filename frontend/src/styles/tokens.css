@@ -48,6 +48,10 @@
   --hd-sidebar-width-icon: 56px;
   --hd-topbar-height: 52px;
   --hd-doc-status-dot: 8px;
+  --hd-layout-kpi-card-min-px: 180px;
+  --hd-layout-chart-card-min-px: 320px;
+  --hd-layout-doc-view-field-min-px: 220px;
+  --hd-layout-panel-min-px: 300px;
   --hd-grid-row-height-compact: 36px;
   --hd-grid-row-height-comfortable: 44px;
   --hd-cell-padding-y-compact: 8px;

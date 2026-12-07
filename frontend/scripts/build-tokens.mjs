@@ -51,6 +51,8 @@ lines.push(`  --hd-sidebar-width-expanded: ${tokens.component.sidebar.widthExpan
 lines.push(`  --hd-sidebar-width-icon: ${tokens.component.sidebar.widthIconPx}px;`)
 lines.push(`  --hd-topbar-height: ${tokens.component.topbar.heightPx}px;`)
 lines.push(`  --hd-doc-status-dot: ${tokens.component.docView.statusDotSizePx}px;`)
+// توکن‌های چیدمان صفحات (component layer)
+for (const [k, v] of Object.entries(tokens.component.layout)) lines.push(`  --hd-layout-${pascalToKebab(k)}: ${v}px;`)
 // تراکم — مقادیر هر دو حالت از JSON
 lines.push(`  --hd-grid-row-height-compact: ${P.density.rowHeightCompactPx}px;`)
 lines.push(`  --hd-grid-row-height-comfortable: ${P.density.rowHeightComfortablePx}px;`)

@@ -1,0 +1,319 @@
+/* حسابدار همیار ERP — استایل صفحات مرجع فاز ۳ (فقط توکن) */
+
+/* ---------- داشبورد (بند ۳۴) ---------- */
+.hd-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--hd-layout-kpi-card-min), 1fr));
+  gap: var(--hd-space-4);
+  margin-block-end: var(--hd-space-5);
+}
+
+.hd-kpi {
+  padding: var(--hd-space-4);
+  min-inline-size: 0;
+}
+
+.hd-kpi__title {
+  margin: 0 0 var(--hd-space-2);
+  font-size: var(--hd-font-body);
+  font-weight: 500;
+  color: var(--hd-color-text-secondary);
+}
+
+.hd-kpi__value {
+  margin: 0;
+  font-size: var(--hd-font-metric);
+  font-weight: 700;
+  color: var(--hd-color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.hd-kpi__hint {
+  margin: var(--hd-space-1) 0 0;
+  font-size: var(--hd-font-table);
+  color: var(--hd-color-text-secondary);
+}
+
+.hd-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--hd-layout-chart-card-min), 1fr));
+  gap: var(--hd-space-4);
+  margin-block-end: var(--hd-space-4);
+}
+
+.hd-chart-card {
+  padding: var(--hd-space-4);
+  min-inline-size: 0;
+}
+
+.hd-chart-card__title {
+  margin: 0 0 var(--hd-space-3);
+  font-size: var(--hd-font-subtitle);
+  font-weight: 700;
+}
+
+.hd-chart-card__foot {
+  margin: var(--hd-space-2) 0 0;
+  font-size: var(--hd-font-table);
+  color: var(--hd-color-text-secondary);
+}
+
+/* ---------- فرم ثبت سند (بند ۳۷) ---------- */
+.hd-journal {
+  display: grid;
+  gap: var(--hd-space-4);
+}
+
+.hd-journal__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hd-space-4);
+  align-items: flex-end;
+  padding: var(--hd-space-4);
+}
+
+.hd-journal__docno {
+  display: grid;
+  gap: var(--hd-space-1);
+}
+
+.hd-docno {
+  display: inline-flex;
+  gap: var(--hd-space-2);
+  align-items: center;
+  font-size: var(--hd-font-subtitle);
+  font-weight: 700;
+}
+
+.hd-docno__note {
+  font-size: var(--hd-font-table);
+  color: var(--hd-color-text-secondary);
+}
+
+.hd-journal__meta {
+  display: inline-flex;
+  gap: var(--hd-space-3);
+  align-items: center;
+  font-size: var(--hd-font-table);
+  color: var(--hd-color-text-secondary);
+}
+
+.hd-rows-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  background: var(--hd-color-surface-table);
+  border: 1px solid var(--hd-color-border);
+  border-radius: var(--hd-radius-glass);
+  overflow: hidden;
+}
+
+.hd-rows-table th,
+.hd-rows-table td {
+  padding: var(--hd-cell-padding-y) var(--hd-cell-padding-x);
+  font-size: var(--hd-font-table);
+  text-align: start;
+  border-block-end: 1px solid var(--hd-color-border);
+  vertical-align: middle;
+}
+
+.hd-rows-table thead th {
+  background: var(--hd-color-surface-table-header);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hd-row-actions {
+  display: inline-flex;
+  gap: var(--hd-space-1);
+}
+
+.hd-journal__totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hd-space-4);
+  align-items: center;
+  padding: var(--hd-space-3) var(--hd-space-4);
+  font-size: var(--hd-font-body);
+}
+
+.hd-journal__sum b {
+  font-size: var(--hd-font-subtitle);
+}
+
+.hd-form-alert {
+  margin: 0;
+  padding: var(--hd-space-3) var(--hd-space-4);
+  border: 1px solid var(--hd-color-danger);
+  border-radius: var(--hd-radius-md);
+  color: var(--hd-color-text-primary);
+  background: var(--hd-color-bg-secondary);
+}
+
+.hd-finalize-summary__list {
+  margin: 0 0 var(--hd-space-3);
+  padding-inline-start: var(--hd-space-5);
+}
+
+.hd-finalize-summary__note {
+  font-size: var(--hd-font-table);
+  color: var(--hd-color-text-secondary);
+}
+
+/* ---------- گزارش سود و زیان (بند ۳۸) ---------- */
+.hd-pnl {
+  inline-size: 100%;
+}
+
+.hd-pnl__period {
+  margin: 0 0 var(--hd-space-3);
+  color: var(--hd-color-text-secondary);
+  font-size: var(--hd-font-body);
+}
+
+.hd-pnl__table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  background: var(--hd-color-surface-table);
+  border: 1px solid var(--hd-color-border);
+  border-radius: var(--hd-radius-glass);
+  overflow: hidden;
+}
+
+.hd-pnl__table th,
+.hd-pnl__table td {
+  padding: var(--hd-cell-padding-y) var(--hd-cell-padding-x);
+  font-size: var(--hd-font-table);
+  border-block-end: 1px solid var(--hd-color-border);
+}
+
+.hd-pnl__table thead th {
+  background: var(--hd-color-surface-table-header);
+}
+
+.hd-pnl__sort {
+  display: inline-flex;
+  gap: var(--hd-space-1);
+  align-items: center;
+  background: none;
+  border: 0;
+  color: var(--hd-color-text-primary);
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+
+.hd-pnl__sort:focus-visible {
+  outline: 2px solid var(--hd-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.hd-pnl__num {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.hd-pnl__num--sum {
+  font-weight: 700;
+}
+
+.hd-pnl__row--total {
+  background: var(--hd-color-bg-secondary);
+  font-weight: 700;
+}
+
+.hd-pnl__code {
+  margin-inline-start: var(--hd-space-2);
+  font-size: var(--hd-font-table);
+  color: var(--hd-color-text-secondary);
+}
+
+.hd-pnl--loading {
+  display: grid;
+  gap: var(--hd-space-2);
+}
+
+.hd-skeleton--block {
+  block-size: var(--hd-space-6);
+  inline-size: 50%;
+}
+
+.hd-skeleton--line {
+  block-size: var(--hd-space-3);
+  inline-size: 100%;
+}
+
+/* ---------- مشاهده سند (R21) ---------- */
+.hd-docview {
+  padding: var(--hd-space-4);
+  margin-block-end: var(--hd-space-4);
+}
+
+.hd-docview__status {
+  display: flex;
+  gap: var(--hd-space-2);
+  align-items: center;
+  font-size: var(--hd-font-body);
+}
+
+.hd-docview__note {
+  font-size: var(--hd-font-table);
+  color: var(--hd-color-text-secondary);
+}
+
+.hd-docview__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--hd-layout-doc-view-field-min), 1fr));
+  gap: var(--hd-space-3);
+  margin: 0;
+}
+
+.hd-docview__grid dt {
+  font-size: var(--hd-font-table);
+  color: var(--hd-color-text-secondary);
+}
+
+.hd-docview__grid dd {
+  margin: var(--hd-space-1) 0 0;
+  font-size: var(--hd-font-body);
+}
+
+.hd-docview__wide {
+  grid-column: 1 / -1;
+}
+
+.hd-docview__muted {
+  color: var(--hd-color-text-secondary);
+}
+
+.hd-docview__rows {
+  margin-block-end: var(--hd-space-4);
+}
+
+.hd-docview__panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--hd-layout-panel-min), 1fr));
+  gap: var(--hd-space-4);
+}
+
+.hd-docview__panel-title {
+  margin: 0 0 var(--hd-space-3);
+  font-size: var(--hd-font-subtitle);
+}
+
+.hd-docview__history {
+  margin: 0;
+  padding-inline-start: var(--hd-space-5);
+  font-size: var(--hd-font-body);
+}
+
+.hd-page-footnote {
+  margin: var(--hd-space-4) 0 0;
+  font-size: var(--hd-font-table);
+  color: var(--hd-color-text-secondary);
+}
+
+/* یادداشت نوار ابزار */
+.hd-toolbar__note {
+  font-size: var(--hd-font-table);
+  color: var(--hd-color-text-secondary);
+}

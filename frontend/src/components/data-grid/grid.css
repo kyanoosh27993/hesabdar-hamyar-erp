@@ -1,0 +1,432 @@
+/* حسابدار همیار ERP — استایل Universal Data Grid (بخش ۹.۱؛ ماتریس گلس بخش ۴.۱)
+   بدنه جدول مات hd-surface-table (بدون blur)؛ هدر مات کامل hd-surface-table-header؛
+   sticky هدر با پله z نردبان؛ تراکم Compact با توکن‌های density. */
+
+.hd-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-2);
+  min-inline-size: 0;
+}
+
+/* ---------- نوار ابزار Grid ---------- */
+.hd-grid-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+  flex-wrap: wrap;
+}
+
+.hd-grid-toolbar__search {
+  min-inline-size: calc(var(--hd-space-12) * 1.8);
+  flex: none;
+}
+
+.hd-grid-toolbar__spacer {
+  flex: 1;
+}
+
+.hd-grid-chips {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+  flex-wrap: wrap;
+}
+
+.hd-grid-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hd-space-1);
+  border: 1px solid var(--hd-color-border);
+  border-radius: var(--hd-radius-pill);
+  background: var(--hd-color-bg-secondary);
+  color: var(--hd-color-text-primary);
+  font-size: var(--hd-font-table);
+  padding-inline: var(--hd-space-2);
+  padding-block: calc(var(--hd-space-1) - 1px);
+}
+
+.hd-grid-chip__remove {
+  background: transparent;
+  border: none;
+  color: var(--hd-color-text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  padding: 0;
+}
+
+.hd-grid-chip__remove:hover {
+  color: var(--hd-color-danger);
+}
+
+.hd-grid-chip__remove:focus-visible {
+  outline: 2px solid var(--hd-color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---------- جدول ---------- */
+.hd-grid-table {
+  border: 1px solid var(--hd-color-border);
+  border-radius: var(--hd-radius-glass);
+  overflow: hidden;
+  box-shadow: var(--hd-shadow-1);
+  min-inline-size: 0;
+}
+
+.hd-grid-head {
+  background: var(--hd-color-surface-table-header); /* مات کامل — هرگز شیشه‌ای */
+  border-block-end: 1px solid var(--hd-color-border);
+}
+
+.hd-grid-head-row {
+  display: grid;
+  align-items: stretch;
+  min-block-size: var(--hd-grid-header-height);
+}
+
+.hd-grid-th {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-1);
+  padding-inline: var(--hd-cell-padding-x);
+  font-size: var(--hd-font-table);
+  font-weight: 700;
+  color: var(--hd-color-text-primary);
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+.hd-grid-th__sort {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hd-space-1);
+  padding: 0;
+  min-block-size: var(--hd-button-height-sm);
+}
+
+.hd-grid-th__sort:hover {
+  color: var(--hd-color-primary);
+}
+
+.hd-grid-th__sort:focus-visible {
+  outline: 2px solid var(--hd-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.hd-grid-th__filter {
+  background: transparent;
+  border: none;
+  color: var(--hd-color-text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  padding: 0;
+}
+
+.hd-grid-th__filter[data-active='true'] {
+  color: var(--hd-color-primary);
+}
+
+.hd-grid-th__filter:hover {
+  color: var(--hd-color-primary);
+}
+
+.hd-grid-th__filter:focus-visible {
+  outline: 2px solid var(--hd-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.hd-grid-sort-marker {
+  font-size: var(--hd-font-table);
+  color: var(--hd-color-primary);
+}
+
+/* ---------- بدنه مجازی مات ---------- */
+.hd-grid-scroll {
+  background: var(--hd-color-surface-table); /* آلفای مؤثر ≥ 0.92 — بدون blur (P3-R1) */
+  overflow: auto;
+  max-block-size: calc(var(--hd-grid-row-height) * 12);
+  min-inline-size: 0;
+}
+
+.hd-grid-body {
+  position: relative;
+  min-inline-size: 100%;
+}
+
+.hd-grid-row {
+  display: grid;
+  align-items: stretch;
+  block-size: var(--hd-grid-row-height);
+  border-block-end: 1px solid var(--hd-color-border);
+  position: absolute;
+  inset-inline-start: 0;
+  inline-size: 100%;
+  transition: background 0.1s ease;
+}
+
+.hd-grid-row:hover {
+  background: var(--hd-color-bg-secondary);
+}
+
+.hd-grid-row:focus-within {
+  outline: 2px solid var(--hd-color-focus-ring);
+  outline-offset: -2px;
+}
+
+/* حاشیه راست ردیف با رنگ وضعیت (RTL — نگاشت بخش ۳.۴) — رنگ فقط یکی از دو نشانه */
+.hd-grid-row[data-status] {
+  box-shadow: inset calc(var(--hd-doc-status-dot) / -2) 0 0 0 var(--hd-row-status);
+}
+
+.hd-grid-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-1);
+  padding-inline: var(--hd-cell-padding-x);
+  font-size: var(--hd-font-table); /* حداقل سیزده پیکسل برای داده مالی */
+  color: var(--hd-color-text-primary);
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.hd-grid-cell--numeric {
+  text-align: end;
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+.hd-grid-cell--actions {
+  justify-content: flex-end;
+}
+
+.hd-grid-cell--select {
+  justify-content: center;
+}
+
+.hd-grid-empty-cell {
+  padding-inline: var(--hd-cell-padding-x);
+}
+
+/* ---------- اسکلت بارگذاری ---------- */
+.hd-grid-skeleton-row {
+  display: grid;
+  align-items: center;
+  block-size: var(--hd-grid-row-height);
+  border-block-end: 1px solid var(--hd-color-border);
+}
+
+/* ---------- زیرجمع / گروهی / صفحه‌بندی ---------- */
+.hd-grid-totals {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-4);
+  flex-wrap: wrap;
+  border: 1px solid var(--hd-color-border);
+  border-radius: var(--hd-radius-md);
+  background: var(--hd-color-bg-secondary);
+  padding: var(--hd-space-2) var(--hd-space-3);
+  font-size: var(--hd-font-table);
+  color: var(--hd-color-text-primary);
+}
+
+.hd-grid-totals__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hd-space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.hd-grid-totals__label {
+  color: var(--hd-color-text-secondary);
+}
+
+.hd-grid-bulk {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+  flex-wrap: wrap;
+  border: 1px solid var(--hd-color-primary);
+  border-radius: var(--hd-radius-md);
+  background: var(--hd-glass-surface);
+  padding: var(--hd-space-2) var(--hd-space-3);
+  font-size: var(--hd-font-table);
+}
+
+.hd-grid-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-3);
+  flex-wrap: wrap;
+  font-size: var(--hd-font-table);
+  color: var(--hd-color-text-secondary);
+}
+
+.hd-grid-counter {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.hd-grid-pager {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-1);
+}
+
+/* ---------- منوی kebab عملیات ردیف ---------- */
+.hd-menu {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: calc(var(--hd-space-12) * 1.5);
+  padding: var(--hd-space-1);
+}
+
+.hd-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+  inline-size: 100%;
+  background: transparent;
+  border: none;
+  border-radius: var(--hd-radius-sm);
+  color: var(--hd-color-text-primary);
+  font-family: inherit;
+  font-size: var(--hd-font-body);
+  padding: var(--hd-space-1) var(--hd-space-2);
+  cursor: pointer;
+  text-align: start;
+  min-block-size: var(--hd-button-height-md);
+}
+
+.hd-menu-item:hover {
+  background: var(--hd-color-bg-secondary);
+}
+
+.hd-menu-item:focus-visible {
+  outline: 2px solid var(--hd-color-focus-ring);
+  outline-offset: -2px;
+}
+
+.hd-menu-item__icon {
+  color: var(--hd-color-text-secondary);
+}
+
+/* ---------- پنل تنظیمات ستون‌ها / فیلترهای ذخیره‌شده ---------- */
+.hd-grid-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-2);
+  min-inline-size: calc(var(--hd-space-12) * 2.6);
+}
+
+.hd-grid-settings__row {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+
+.hd-grid-settings__order {
+  display: inline-flex;
+  gap: 1px;
+}
+
+.hd-grid-settings__width {
+  inline-size: var(--hd-space-12);
+}
+
+.hd-grid-settings__actions {
+  display: flex;
+  gap: var(--hd-space-2);
+  justify-content: flex-end;
+}
+
+.hd-grid-saved {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-2);
+  min-inline-size: calc(var(--hd-space-12) * 2.6);
+}
+
+.hd-grid-saved__item {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+}
+
+.hd-grid-saved__name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- پنل فیلتر ستونی ---------- */
+.hd-grid-filter-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-3);
+  min-inline-size: calc(var(--hd-space-12) * 2.2);
+}
+
+.hd-grid-filter-form__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-1);
+}
+
+.hd-grid-filter-form__label {
+  font-size: var(--hd-font-table);
+  color: var(--hd-color-text-secondary);
+}
+
+.hd-grid-filter-form__actions {
+  display: flex;
+  gap: var(--hd-space-2);
+  justify-content: flex-end;
+}
+
+/* ---------- چاپ ---------- */
+@media print {
+  .hd-grid-scroll {
+    max-block-size: none;
+    overflow: visible;
+    background: var(--hd-print-bg);
+  }
+
+  .hd-grid-row {
+    position: static;
+    break-inside: avoid;
+  }
+
+  .hd-grid-body {
+    position: static;
+  }
+
+  .hd-grid-table {
+    box-shadow: none;
+    border-color: var(--hd-print-rule);
+  }
+
+  .hd-grid-head {
+    background: var(--hd-print-bg);
+    color: var(--hd-print-text);
+  }
+
+  .hd-grid-cell,
+  .hd-grid-th {
+    color: var(--hd-print-text);
+    background: var(--hd-print-bg);
+  }
+
+  .hd-grid-totals,
+  .hd-grid-footer,
+  .hd-grid-chips {
+    display: none;
+  }
+}
