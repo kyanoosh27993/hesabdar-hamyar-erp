@@ -5,7 +5,7 @@
 | نسخه سند | 1.3 |
 | تاریخ آخرین به‌روزرسانی | ۱۴۰۵/۰۹/۱۷ |
 | نسخه محصول | 0.3.1 |
-| آخرین Commit و شاهد CI | commit ممیزی `1488d6d` — شاهدان موفق: `phase3-ui` run `47752387087` (sha 36e852e)، run `47752576202` (sha ffe010e)، run `47758252399` (sha 1488d6d) و `status-sync` run `47758252325` = success (sha 1488d6d) |
+| آخرین Commit و شاهد CI | commit تغییر نام مخزن `7ffa276` («hesabdar-hamyar-erp» با تأیید صاحب برنامه) — شاهدان موفق: `phase3-ui` run `47759759589` = success و `status-sync` run `47759759590` = success (sha 7ffa276)؛ شاهدان پیشین: `phase3-ui` run `47752387087` (sha 36e852e)، run `47752576202` (sha ffe010e)، run `47758252399` (sha 1488d6d) و `status-sync` run `47758252325` (sha 1488d6d) = success |
 | وضعیت کل پروژه | فازهای ۰-۲ Implemented؛ فاز ۳ Tested (گیت ماشینی) — در انتظار تأیید بصری صفحات مرجع + پاسخ Q02-Q07 برای ورود به فاز ۴ |
 
 ## وضعیت فازها (واژگان بند ۵۸)

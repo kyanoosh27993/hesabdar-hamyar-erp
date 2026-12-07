@@ -8,7 +8,7 @@
 - **نسخه جاری:** 0.3.1
 - **فاز جاری:** فازهای ۰-۲ Implemented؛ فاز ۳ Tested (گیت ماشینی) + Pending (تأیید بصری صفحات مرجع توسط صاحب برنامه) — ورود به فاز ۴ نیازمند تأیید صاحب برنامه
 - **آخرین تحویل:** تغییر نام مخزن به `hesabdar-hamyar-erp` (تأیید صاحب برنامه) + ممیزی کامل مخزن (امنیت، هم‌گامی اسناد، ERP-ize قوانین با ADR-016/017، گارد status-sync، شواهد CI) — جزئیات: [docs/reports/REPO_AUDIT.md](docs/reports/REPO_AUDIT.md) | تحویل پیشین: بازبینی ۵۰ ایجنت + فازهای ۰-۲ + پیاده‌سازی UI فاز ۳ ([CHANGELOG](CHANGELOG.md))
-- **شاهد CI:** workflow `phase3-ui` — run `47752387087`، `47752576202` و `47758252399` = success (۱۵۸ تست سبز) | workflow `status-sync` run `47758252325` = success
+- **شاهد CI:** workflow `phase3-ui` — run `47759759589` (کامیت تغییر نام `7ffa276`)، `47758252399`، `47752576202` و `47752387087` = success (۱۵۸ تست سبز) | workflow `status-sync` — run `47759759590` (sha 7ffa276) و run `47758252325` = success
 - **وضعیت کامل:** [PROJECT_STATUS.md](PROJECT_STATUS.md) | **نقشه راه:** [ROADMAP.md](ROADMAP.md)
 <!-- ERP-STATUS:END -->
 
