@@ -81,8 +81,8 @@ public class DocumentFlowTests(ApiFixture fx)
         var fyId = fy.GetProperty("id").GetGuid();
 
         // ۴) کدینگ: گروه + کل + معین (برگ قابل ثبت)
-        var groupRes = await fx.Client.PostAsync($"/api/v1/coding/groups?companyId={companyId}",
-            new StringContent("دارایی‌ها", Encoding.UTF8, "application/json"));
+        var groupRes = await fx.Client.PostAsJsonAsync($"/api/v1/coding/groups?companyId={companyId}",
+            new { name = "دارایی‌ها" });
         Assert.True(groupRes.IsSuccessStatusCode, await groupRes.Content.ReadAsStringAsync());
         var klRes = await fx.Client.PostAsJsonAsync($"/api/v1/coding/kl?companyId={companyId}",
             new { groupId = (await groupRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid().ToString(), code = "10", name = "صندوق", nature = "Debit", statement = "bs-current-assets" });
