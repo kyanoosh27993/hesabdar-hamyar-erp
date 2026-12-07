@@ -11,6 +11,8 @@ namespace Hesabdar.Modules.DocumentJournal.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            // پسوند pg_trgm برای نمایه GIN جستجوی شرح سند (gin_trgm_ops) — پیش از ساخت نمایه‌ها
+            migrationBuilder.Sql("CREATE EXTENSION IF NOT EXISTS pg_trgm;");
             migrationBuilder.EnsureSchema(
                 name: "ledger");
 
