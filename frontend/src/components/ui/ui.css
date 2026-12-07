@@ -132,6 +132,66 @@
   pointer-events: none;
 }
 
+/* ---------- AccountPicker (F-12: کلاس‌های کامپوننت هیچ قاعده CSS نداشتند — دکمه بی‌استایل + آیکن کش‌آمده) ---------- */
+.hd-accpick__control {
+  inline-size: 100%;
+}
+
+.hd-accpick__btn {
+  display: flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+  inline-size: 100%;
+  min-block-size: var(--hd-button-height-md);
+  font-family: inherit;
+  font-size: var(--hd-font-body);
+  color: var(--hd-color-text-primary);
+  background: var(--hd-glass-surface);
+  border: 1px solid var(--hd-color-border);
+  border-radius: var(--hd-radius-sm);
+  padding-block: calc(var(--hd-space-1) + 1px);
+  padding-inline: var(--hd-space-3);
+  cursor: pointer;
+  text-align: start;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.hd-accpick__btn:hover {
+  border-color: var(--hd-color-primary);
+}
+
+.hd-accpick__btn:focus-visible {
+  outline: 2px solid var(--hd-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.hd-accpick__btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.hd-accpick__btn[aria-invalid='true'] {
+  border-color: var(--hd-color-danger);
+}
+
+.hd-accpick__btn .hd-icon {
+  inline-size: var(--hd-space-4);
+  block-size: var(--hd-space-4);
+  color: var(--hd-color-text-secondary);
+  flex: none;
+}
+
+.hd-accpick__value {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hd-accpick__placeholder {
+  color: var(--hd-color-text-secondary);
+}
+
 .hd-field__hint {
   font-size: var(--hd-font-table);
   color: var(--hd-color-text-secondary);

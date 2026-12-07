@@ -7,6 +7,7 @@
 
 ### Added
 - ممیزی مستقل مخزن بر اساس دستور صاحب برنامه: امنیت، هم‌گامی اسناد، ERP-ize قوانین، شواهد CI، Release و درصد پیشرفت واقعی — گزارش: `docs/reports/REPO_AUDIT.md`.
+- بسته تأیید بصری فاز ۳ برای صاحب برنامه: ۱۰ اسکرین‌شات واقعی (۵ صفحه مرجع × دو تم روشن/تیره، 1440×900، Headless Chromium روی `npm run dev` واقعی) در `docs/phase3/screenshots/` + سند `docs/phase3/VISUAL_CONFIRMATION.md` — تأیید نهایی همچنان Pending صاحب برنامه.
 - ADR-016 (حل Q01): اصول ۲۲گانه RULES الزامی + ERP-ize گاردهای فنی به معادل C#/React/PostgreSQL — ضمیمه A در `docs/RULES.md` نسخه 2.0.
 - ADR-017 (حل Q17): الگوی هم‌گامی مستندات/انتشار این مخزن + گارد ماشینی `scripts/check_status_sync.py` و workflow جدید `.github/workflows/status-sync.yml`.
 - طراحی Workflow ریلیز آینده: `docs/release/RELEASE_WORKFLOW.md` (بدون هیچ Release ساختگی؛ تا وجود Backend تولید EXE ممکن نیست).
@@ -18,6 +19,10 @@
 - Q01 و Q17 از `docs/OPEN_QUESTIONS.md` حذف و در ADR ثبت شدند (۱۸ تصمیم باز).
 - حذف `frontend/tsconfig.tsbuildinfo` از گیت (Artifact بیلد) و افزودن `*.tsbuildinfo` به gitignore.
 - شناسه‌های CI اسناد با اجرای واقعی تطبیق داده شد: run `47752387087` و run `47752576202` هر دو success؛ گیت محلی: ۱۵۸ تست سبز در ۱۳ فایل + build سبز.
+- تصمیم صاحب برنامه ثبت شد: مخزن تا پایان انجام پروژه **Public می‌ماند** (بند ۱۰.۲ گزارش ممیزی).
+
+### Fixed
+- **F-12:** آیکن‌های SVG بدون intrinsic size در ۳ بافت (بنر «داده نمونه» تا ۱۱۳۰px، آیتم Sidebar تا ۱۷۲px، دکمه AccountPicker تا ۸۵px؛ کلاس `hd-accpick` هیچ قاعده CSS نداشت) — کشف از طریق تصویربرداری واقعی؛ اصلاح توکن‌محور در `shell.css` (اندازه صریح `.hd-sample-banner__icon` و `.hd-sidebar__item-icon`) و `ui.css` (قواعد فیلدی `.hd-accpick__*` مطابق الگوی `.hd-input`)؛ گیت کامل پس از اصلاح سبز (۱۵۸/۱۵۸ + گاردها + build، exit 0) و اسکن ۴ مسیر ناوبری: صفر آیکن بزرگ.
 
 ## [0.3.0] — ۱۴۰۵/۰۹/۱۷ — فاز سه: پیاده‌سازی UI/UX و Design System
 

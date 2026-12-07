@@ -51,6 +51,7 @@
 | SPEC پیاده‌سازی فاز ۳ | phase3/IMPLEMENTATION_SPEC.md | ۳ | Implemented |
 | گزارش پایان فاز ۳ | reports/PHASE3_REPORT.md | ۳ | Implemented |
 | گزارش ممیزی مخزن (دستور ممیزی ۱۴۰۵/۰۹/۱۷) | reports/REPO_AUDIT.md | ممیزی | Implemented |
+| بسته تأیید بصری فاز ۳ (۱۰ تصویر دو تم + چک‌لیست مرور) | phase3/VISUAL_CONFIRMATION.md | ۳ | Implemented — تأیید نهایی: Pending صاحب برنامه |
 | طراحی Workflow ریلیز آینده | release/RELEASE_WORKFLOW.md | ممیزی | Implemented (طراحی — اجرا در فاز ۴+) |
 | گارد هم‌گامی اسناد | ../scripts/check_status_sync.py + ../.github/workflows/status-sync.yml | ممیزی | Implemented (ADR-017) |
 | کد Frontend فاز ۳ | ../frontend/ | ۳ | Tested (۱۵۸ تست + CI) |

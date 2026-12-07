@@ -207,6 +207,9 @@
 .hd-sidebar__item-icon {
   color: var(--hd-color-text-secondary);
   flex: none;
+  /* F-12: آیکن SVG بدون intrinsic size در برخی بافت‌ها تا عرض کانتینر کش می‌آمد — اندازه صریح توکن‌محور */
+  inline-size: var(--hd-space-5);
+  block-size: var(--hd-space-5);
 }
 
 .hd-sidebar__item[aria-current='page'] .hd-sidebar__item-icon {
@@ -359,6 +362,9 @@
 .hd-sample-banner__icon {
   color: var(--hd-color-info);
   flex: none;
+  /* F-12: آیکن SVG بدون intrinsic size تا عرض کل نوار کش می‌آمد (شاهد: docs/phase3/screenshots) */
+  inline-size: var(--hd-space-4);
+  block-size: var(--hd-space-4);
 }
 
 .hd-sample-banner__label {
