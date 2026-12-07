@@ -11,6 +11,7 @@
 - ADR-016 (حل Q01): اصول ۲۲گانه RULES الزامی + ERP-ize گاردهای فنی به معادل C#/React/PostgreSQL — ضمیمه A در `docs/RULES.md` نسخه 2.0.
 - ADR-017 (حل Q17): الگوی هم‌گامی مستندات/انتشار این مخزن + گارد ماشینی `scripts/check_status_sync.py` و workflow جدید `.github/workflows/status-sync.yml`.
 - طراحی Workflow ریلیز آینده: `docs/release/RELEASE_WORKFLOW.md` (بدون هیچ Release ساختگی؛ تا وجود Backend تولید EXE ممکن نیست).
+- ضمیمه اصلی صاحب برنامه «دستور کنترلی اجرای پروژه — پرامپت شروع ساخت برنامه» به مخزن افزوده شد: `docs/attachments/` + ثبت در رجیستری `docs/INDEX.md` و جدول اسناد کلیدی README (دستور صاحب برنامه: گنجایش همه ضمائم و ارجاعات در بسته سورس).
 
 ### Changed
 - تغییر نام مخزن از `-ERP` به `hesabdar-hamyar-erp` با تأیید صاحب برنامه (مورد ۱۰.۱ گزارش ممیزی) + هم‌گام‌سازی همه ارجاع‌ها و توضیح About با نسخه 0.3.1.
