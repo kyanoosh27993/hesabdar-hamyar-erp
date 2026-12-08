@@ -31,6 +31,8 @@ import { compareIso } from '../iso/iso'
 import { groupFa, toFaDigits } from '../digits'
 import { DOC_TYPE_LABEL, DOC_STATUS_LABEL } from '../labels'
 import { NATURE_LABEL, suggestNextRegNo } from './warnings'
+import { ApiError, apiConfigured } from '../api/client'
+import * as codingApi from '../api/codingApi'
 
 const SAMPLE_USER = 'کاربر نمونه'
 const PRESET_SORTED_UNTIL = '2026-06-30' // پایان خرداد ۱۴۰۵ — بازه مرتب‌شده پیش‌فرض نمونه
@@ -208,7 +210,16 @@ interface DomainState {
   coding: CodingData
   /** موقعیت drill-down کدینگ: گروه → کل → معین */
   codingNav: CodingNav
+  /** شرکت فعال روی سرور (فاز ۴-ب) — با پیکربندی API، کدینگ از PostgreSQL بار و نوشته می‌شود */
+  apiCompanyId: string | null
+  /** درخت کدینگ از سرور بارگذاری شده است؟ */
+  codingLoadedFromServer: boolean
+  /** آخرین خطای سرور کدینگ — پیام فارسی قالب یکنواخت {code,message,traceId} (بند ۴۰) */
+  lastServerError: string | null
   openCoding: (nav: Partial<CodingNav>) => void
+  /** تعیین شرکت فعال سرور + بارگذاری درخت واقعی از PostgreSQL (حالت API — مرحله ۴ دستور فاز ۴-ب) */
+  setApiCompanyId: (id: string | null) => void
+  ensureCodingLoaded: (force?: boolean) => Promise<void>
   addGroup: (name: string) => OpResult
   updateGroup: (id: string, name: string) => OpResult
   deleteGroup: (id: string) => OpResult
@@ -309,6 +320,33 @@ export const useDomainStore = create<DomainState>()((set, get) => {
     }))
   }
 
+  /**
+   * نوشتن از مسیر سرور (فاز ۴-ب — مرحله ۴ دستور صاحب برنامه): هر عملیات کدینگ پس از به‌روزرسانی
+   * خوش‌بینانه محلی، واقعاً روی endpointهای ASP.NET Core + PostgreSQL اجرا می‌شود؛ رد سرور =
+   * بازخوانی درخت از PostgreSQL (همگرایی با حقیقت سرور) + ثبت پیام فارسی خطا.
+   * فقط وقتی VITE_API_BASE پیکربندی شده و شرکت سرور انتخاب شده باشد فعال است (DEC-12).
+   */
+  const serverCoding = {
+    /** در موفقیت create، شناسه واقعی سرور جایگزین شناسه موقت محلی می‌شود؛
+     *  make تنبل است — تا گارد آفلاین پاس نشده، هیچ fetchی آغاز نمی‌شود */
+    run: (make: () => Promise<unknown>, apply?: (id: string) => void) => {
+      if (!apiConfigured() || !get().apiCompanyId) return
+      make()
+        .then((dto) => {
+        set(() => ({ lastServerError: null }))
+        const id = (dto as { id?: string } | undefined)?.id
+        if (id && apply) apply(id)
+      }).catch((e: unknown) => {
+        set(() => ({
+          lastServerError:
+            e instanceof ApiError ? e.message : 'خطای ارتباط با سرور کدینگ — تغییر محلی به حقیقت سرور بازگردانده شد',
+        }))
+        void get().ensureCodingLoaded(true)
+      })
+    },
+  }
+  const cid = () => get().apiCompanyId as string
+
   /** مانده حساب‌ها از ردیف‌های اسناد یک سال مالی — بدهکار مثبت / بستانکار منفی */
   const aggregateBalances = (docs: readonly Doc[]): BalanceRow[] => {
     const map = new Map<string, BalanceRow>()
@@ -331,9 +369,35 @@ export const useDomainStore = create<DomainState>()((set, get) => {
     accountNatureOverrides: {},
     coding: structuredClone(CODING_SEED),
     codingNav: { groupId: null, klCode: null, moinCode: null },
+    apiCompanyId: null,
+    codingLoadedFromServer: false,
+    lastServerError: null,
     version: 0,
 
     openCoding: (nav) => set((s) => ({ codingNav: { ...s.codingNav, ...nav } })),
+
+    setApiCompanyId: (id) => {
+      // حالت API: داده نمایشی جای خود را به حقیقت PostgreSQL می‌دهد (دستور فاز ۴-ب مرحله ۴)؛
+      // در حالت آفلاین داده نمایشی برچسب‌دار طبق DEC-10/DEC-12 باقی می‌ماند.
+      set((s) => ({
+        apiCompanyId: id,
+        codingLoadedFromServer: false,
+        coding: id && apiConfigured() ? { groups: [], kl: [], moin: [], moin2: [], tafsili: [] } : s.coding,
+      }))
+      void get().ensureCodingLoaded()
+    },
+
+    ensureCodingLoaded: async (force = false) => {
+      if (!apiConfigured() || !get().apiCompanyId) return
+      if (!force && get().codingLoadedFromServer) return
+      try {
+        const tree = await codingApi.fetchCodingTree(get().apiCompanyId as string)
+        // توجه: lastServerError اینجا پاک نمی‌شود — پیام خطای رد سرور باید تا موفقیت بعدی دیده بماند
+        set(() => ({ coding: tree, codingLoadedFromServer: true }))
+      } catch (e) {
+        set(() => ({ lastServerError: e instanceof ApiError ? e.message : 'خطای دریافت کدینگ از سرور' }))
+      }
+    },
 
     setActiveFy: (fyId) => set((s) => ({ activeFyId: fyId, version: s.version + 1 })),
 
@@ -358,6 +422,7 @@ export const useDomainStore = create<DomainState>()((set, get) => {
           }),
         ],
       }))
+      serverCoding.run(() => codingApi.setAccountNatureOnServer(cid(), code, nature))
     },
 
     // ---------- CRUD کدینگ یونیک — گروه (بدون کد) ----------
@@ -369,6 +434,9 @@ export const useDomainStore = create<DomainState>()((set, get) => {
       const group = { id: newId('grp'), name: nm }
       mutate((s) => ({ coding: { ...s.coding, groups: [...s.coding.groups, group] } }))
       logCoding(`گروه حساب «${nm}» در کدینگ ثبت شد (گروه طبق استاندارد کد ندارد)`)
+      serverCoding.run(() => codingApi.createGroup(cid(), nm), (id) =>
+        set((s) => ({ coding: { ...s.coding, groups: s.coding.groups.map((g) => (g.id === group.id ? { ...g, id } : g)) } })),
+      )
       return { ok: true, message: `گروه «${nm}» ثبت شد` }
     },
 
@@ -385,6 +453,7 @@ export const useDomainStore = create<DomainState>()((set, get) => {
       logCoding(`نام گروه حساب از «${prev.name}» به «${nm}» تغییر کرد`, [
         { field: 'نام گروه', from: prev.name, to: nm },
       ])
+      serverCoding.run(() => codingApi.updateGroup(cid(), id, nm))
       return { ok: true, message: 'نام گروه ویرایش شد' }
     },
 
@@ -395,6 +464,7 @@ export const useDomainStore = create<DomainState>()((set, get) => {
         return { ok: false, reason: 'این گروه دارای حساب کل است — ابتدا حساب‌های کل زیرمجموعه را حذف یا منتقل کنید' }
       mutate((s) => ({ coding: { ...s.coding, groups: s.coding.groups.filter((g) => g.id !== id) } }))
       logCoding(`گروه حساب «${prev.name}» از کدینگ حذف شد`)
+      serverCoding.run(() => codingApi.deleteGroup(cid(), id))
       return { ok: true, message: `گروه «${prev.name}» حذف شد` }
     },
 
@@ -412,6 +482,9 @@ export const useDomainStore = create<DomainState>()((set, get) => {
       const kl = { id: newId('kl'), groupId: input.groupId, code, name: nm, nature: input.nature, statement: input.statement }
       mutate((s) => ({ coding: { ...s.coding, kl: [...s.coding.kl, kl] } }))
       logCoding(`حساب کل «${code} ${nm}» با ماهیت «${NATURE_LABEL[input.nature]}» در گروه «${group.name}» ثبت شد — محل صورت مالی: ${input.statement}`)
+      serverCoding.run(() => codingApi.createKl(cid(), { groupId: input.groupId, code, name: nm, nature: input.nature, statement: input.statement }), (id) =>
+        set((s) => ({ coding: { ...s.coding, kl: s.coding.kl.map((k) => (k.id === kl.id ? { ...k, id } : k)) } })),
+      )
       return { ok: true, message: `حساب کل «${code} ${nm}» ثبت شد` }
     },
 
@@ -438,6 +511,7 @@ export const useDomainStore = create<DomainState>()((set, get) => {
       if (prev.nature !== nature) changes.push({ field: 'ماهیت حساب کل', from: NATURE_LABEL[prev.nature], to: NATURE_LABEL[nature] })
       if (prev.statement !== statement) changes.push({ field: 'محل صورت مالی', from: prev.statement, to: statement })
       logCoding(`حساب کل «${prev.code} ${prev.name}» ویرایش شد — ${changes.map(describeChange).join('؛ ') || 'بدون تغییر محتوا'}`, changes)
+      serverCoding.run(() => codingApi.updateKl(cid(), id, { code, name: nm, nature, statement, groupId }))
       return { ok: true, message: 'حساب کل ویرایش شد' }
     },
 
@@ -448,6 +522,7 @@ export const useDomainStore = create<DomainState>()((set, get) => {
         return { ok: false, reason: 'این حساب کل دارای زیرشاخه (معین) است — ابتدا معین‌های زیرمجموعه را حذف کنید' }
       mutate((s) => ({ coding: { ...s.coding, kl: s.coding.kl.filter((k) => k.code !== code) } }))
       logCoding(`حساب کل «${code} ${prev.name}» از کدینگ حذف شد`)
+      serverCoding.run(() => codingApi.deleteKl(cid(), prev.id))
       return { ok: true, message: `حساب کل «${code} ${prev.name}» حذف شد` }
     },
 
@@ -467,6 +542,9 @@ export const useDomainStore = create<DomainState>()((set, get) => {
       mutate((s) => ({ coding: { ...s.coding, moin: [...s.coding.moin, moin] } }))
       logCoding(
         `حساب معین «${code} ${nm}» (کد ۶ رقمی مستقل) با ماهیت «${NATURE_LABEL[input.nature]}» زیر حساب کل «${kl.code} ${kl.name}» ثبت شد${input.temp ? ' — جزو حساب‌های موقت (بسته‌شونده)' : ''}`,
+      )
+      serverCoding.run(() => codingApi.createMoin(cid(), { klCode: input.klCode, code, name: nm, nature: input.nature, statement: input.statement, temp: input.temp ?? undefined }), (id) =>
+        set((s) => ({ coding: { ...s.coding, moin: s.coding.moin.map((m) => (m.id === moin.id ? { ...m, id } : m)) } })),
       )
       return { ok: true, message: `حساب معین «${code} ${nm}» ثبت شد` }
     },
@@ -497,6 +575,7 @@ export const useDomainStore = create<DomainState>()((set, get) => {
       if ((prev.temp ?? null) !== (temp ?? null))
         changes.push({ field: 'عضویت حساب موقت', from: prev.temp ? 'موقت' : 'دائمی', to: temp ? 'موقت' : 'دائمی' })
       logCoding(`حساب معین «${prev.code} ${prev.name}» ویرایش شد — ${changes.map(describeChange).join('؛ ') || 'بدون تغییر محتوا'}`, changes)
+      serverCoding.run(() => codingApi.updateMoin(cid(), id, { code, name: nm, nature, statement, temp: temp ?? null, klCode }))
       return { ok: true, message: 'حساب معین ویرایش شد' }
     },
 
@@ -507,6 +586,7 @@ export const useDomainStore = create<DomainState>()((set, get) => {
         return { ok: false, reason: 'این حساب معین دارای زیرشاخه (معین۲ یا تفصیلی) است — ابتدا زیرشاخه‌ها را حذف کنید' }
       mutate((s) => ({ coding: { ...s.coding, moin: s.coding.moin.filter((m) => m.code !== code) } }))
       logCoding(`حساب معین «${code} ${prev.name}» از کدینگ حذف شد`)
+      serverCoding.run(() => codingApi.deleteMoin(cid(), prev.id))
       return { ok: true, message: `حساب معین «${code} ${prev.name}» حذف شد` }
     },
 
@@ -523,6 +603,9 @@ export const useDomainStore = create<DomainState>()((set, get) => {
       const node = { id: newId('moin2'), moinCode: input.moinCode, code, name: nm }
       mutate((s) => ({ coding: { ...s.coding, moin2: [...s.coding.moin2, node] } }))
       logCoding(`حساب معین ۲ «${code} ${nm}» (کد ۷ رقمی) زیر حساب معین «${input.moinCode}» ثبت شد`)
+      serverCoding.run(() => codingApi.createMoin2(cid(), { moinCode: input.moinCode, code, name: nm }), (id) =>
+        set((s) => ({ coding: { ...s.coding, moin2: s.coding.moin2.map((m) => (m.id === node.id ? { ...m, id } : m)) } })),
+      )
       return { ok: true, message: `حساب معین ۲ «${code} ${nm}» ثبت شد` }
     },
 
@@ -544,6 +627,7 @@ export const useDomainStore = create<DomainState>()((set, get) => {
       if (prev.code !== code) changes.push({ field: 'کد حساب معین ۲', from: prev.code, to: code })
       if (prev.name !== nm) changes.push({ field: 'نام حساب معین ۲', from: prev.name, to: nm })
       logCoding(`حساب معین ۲ «${prev.code} ${prev.name}» ویرایش شد — ${changes.map(describeChange).join('؛ ') || 'بدون تغییر محتوا'}`, changes)
+      serverCoding.run(() => codingApi.updateMoin2(cid(), id, { code, name: nm }))
       return { ok: true, message: 'حساب معین ۲ ویرایش شد' }
     },
 
@@ -552,6 +636,7 @@ export const useDomainStore = create<DomainState>()((set, get) => {
       if (!prev) return { ok: false, reason: 'حساب معین ۲ یافت نشد' }
       mutate((s) => ({ coding: { ...s.coding, moin2: s.coding.moin2.filter((m) => m.code !== code) } }))
       logCoding(`حساب معین ۲ «${code} ${prev.name}» از کدینگ حذف شد`)
+      serverCoding.run(() => codingApi.deleteMoin2(cid(), prev.id))
       return { ok: true, message: `حساب معین ۲ «${code} ${prev.name}» حذف شد` }
     },
 
@@ -568,6 +653,9 @@ export const useDomainStore = create<DomainState>()((set, get) => {
       const node = { id: newId('taf'), moinCode: input.moinCode, code, name: nm, kind: input.kind }
       mutate((s) => ({ coding: { ...s.coding, tafsili: [...s.coding.tafsili, node] } }))
       logCoding(`حساب تفصیلی «${code} ${nm}» (کد ۹ رقمی) زیر حساب معین «${input.moinCode}» ثبت شد`)
+      serverCoding.run(() => codingApi.createTafsili(cid(), { moinCode: input.moinCode, code, name: nm, kind: input.kind }), (id) =>
+        set((s) => ({ coding: { ...s.coding, tafsili: s.coding.tafsili.map((t) => (t.id === node.id ? { ...t, id } : t)) } })),
+      )
       return { ok: true, message: `حساب تفصیلی «${code} ${nm}» ثبت شد` }
     },
 
@@ -591,6 +679,7 @@ export const useDomainStore = create<DomainState>()((set, get) => {
       if (prev.name !== nm) changes.push({ field: 'نام حساب تفصیلی', from: prev.name, to: nm })
       if (prev.kind !== kind) changes.push({ field: 'نوع تفصیلی', from: prev.kind, to: kind })
       logCoding(`حساب تفصیلی «${prev.code} ${prev.name}» ویرایش شد — ${changes.map(describeChange).join('؛ ') || 'بدون تغییر محتوا'}`, changes)
+      serverCoding.run(() => codingApi.updateTafsili(cid(), id, { code, name: nm, kind }))
       return { ok: true, message: 'حساب تفصیلی ویرایش شد' }
     },
 
@@ -599,6 +688,7 @@ export const useDomainStore = create<DomainState>()((set, get) => {
       if (!prev) return { ok: false, reason: 'حساب تفصیلی یافت نشد' }
       mutate((s) => ({ coding: { ...s.coding, tafsili: s.coding.tafsili.filter((t) => t.code !== code) } }))
       logCoding(`حساب تفصیلی «${code} ${prev.name}» از کدینگ حذف شد`)
+      serverCoding.run(() => codingApi.deleteTafsili(cid(), prev.id))
       return { ok: true, message: `حساب تفصیلی «${code} ${prev.name}» حذف شد` }
     },
 

@@ -71,6 +71,16 @@ export class ApiClient {
     private store: { get: () => { access: string; refresh: string } | null; set: (t: { access: string; refresh: string } | null) => void } = memoryTokenStore,
   ) {}
 
+  /** پیکربندی پویای پایه — برای تست‌ها و بوت‌استرپ؛ در تولید فقط VITE_API_BASE ملاک است */
+  setBase(url: string): void {
+    this.baseUrl = url
+  }
+
+  /** endpoint سرور پیکربندی شده؟ خالی = حالت آفلاین/Degraded (DEC-12) — store محلی ملاک است */
+  get configured(): boolean {
+    return this.baseUrl !== ''
+  }
+
   private async request<T>(method: string, path: string, body?: unknown, retry = true): Promise<T> {
     const tokens = this.store.get()
     const res = await fetch(this.baseUrl + path, {
@@ -159,6 +169,22 @@ export class ApiClient {
     return this.request('GET', `/api/v1/coding/tree?companyId=${encodeURIComponent(companyId)}`)
   }
 
+  codingCreate(level: 'groups' | 'kl' | 'moin' | 'moin2' | 'tafsili', companyId: string, body: Record<string, unknown>): Promise<{ id: string }> {
+    return this.request('POST', `/api/v1/coding/${level}?companyId=${encodeURIComponent(companyId)}`, body)
+  }
+
+  codingUpdate(level: 'groups' | 'kl' | 'moin' | 'moin2' | 'tafsili', companyId: string, id: string, body: Record<string, unknown>): Promise<void> {
+    return this.request('PATCH', `/api/v1/coding/${level}/${id}?companyId=${encodeURIComponent(companyId)}`, body)
+  }
+
+  codingDelete(level: 'groups' | 'kl' | 'moin' | 'moin2' | 'tafsili', companyId: string, id: string): Promise<void> {
+    return this.request('DELETE', `/api/v1/coding/${level}/${id}?companyId=${encodeURIComponent(companyId)}`)
+  }
+
+  codingSetNature(companyId: string, code: string, nature: string): Promise<void> {
+    return this.request('PATCH', `/api/v1/accounts/${encodeURIComponent(code)}/nature?companyId=${encodeURIComponent(companyId)}&nature=${encodeURIComponent(nature)}`)
+  }
+
   // ---------- اسناد (بخش ۷.۵) ----------
   createDoc(doc: Record<string, unknown>): Promise<Record<string, unknown>> { return this.request('POST', '/api/v1/documents', doc) }
   updateDoc(id: string, doc: Record<string, unknown>): Promise<Record<string, unknown>> { return this.request('PUT', `/api/v1/documents/${id}`, doc) }
@@ -201,3 +227,13 @@ export const memoryTokenStore = {
 }
 
 export const api = new ApiClient()
+
+/** تنظیم پویای پایه API — فقط برای تست‌ها/بوت‌استرپ؛ در حالت عادی VITE_API_BASE ملاک است */
+export function setApiBase(url: string): void {
+  api.setBase(url)
+}
+
+/** آیا آداپتور API پیکربندی شده است؟ (خالی = حالت آفلاین store محلی) */
+export function apiConfigured(): boolean {
+  return api.configured
+}

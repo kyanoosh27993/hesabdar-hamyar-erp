@@ -3,7 +3,7 @@
 // → معین۲ (کد ۷ رقمی) یا تفصیلی (کد ۹ رقمی). هر سطح با دکمه‌های تعیین‌شده افزودن/ویرایش/حذف دارد؛
 // کلیک روی حسابی که زیرشاخه ندارد پیام «این حساب فاقد زیرشاخه است» می‌دهد (دستور صاحب برنامه).
 // هر تغییر در لاگ ممیزی ثبت می‌شود و ماهیت/محل صورت مالی در همین صفحات تنظیم می‌شود.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { DataGrid, type GridColumn } from '../components/data-grid/DataGrid'
 import { createGridSource } from '../components/data-grid/gridQueryAdapter'
 import { useDomainStore, type KlInput, type MoinInput, type TafsiliInput } from '../lib/domain/store'
@@ -105,6 +105,16 @@ function useCodingPage() {
   const version = useDomainStore((s) => s.version)
   const pushToast = useSessionStore((s) => s.pushToast)
   const navigate = useSessionStore((s) => s.navigate)
+  // فاز ۴-ب مرحله ۴: با پیکربندی VITE_API_BASE، درخت کدینگ واقعی از endpoint + PostgreSQL بارگذاری
+  // می‌شود و هر خطای سرور (قالب یکنواخت {code,message,traceId} — بند ۴۰) به‌صورت توست فارسی نمایش می‌یابد.
+  const ensureCodingLoaded = useDomainStore((s) => s.ensureCodingLoaded)
+  const lastServerError = useDomainStore((s) => s.lastServerError)
+  useEffect(() => {
+    void ensureCodingLoaded()
+  }, [ensureCodingLoaded])
+  useEffect(() => {
+    if (lastServerError) pushToast({ type: 'danger', title: 'خطای سرور کدینگ', message: lastServerError })
+  }, [lastServerError, pushToast])
   return { coding, nav, openCoding, overrides, setAccountNature, version, pushToast, navigate }
 }
 
