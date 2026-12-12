@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Guard: Windows bundle scripts (ASCII + CRLF + no codepage switch)
+      - name: "Guard — Windows bundle scripts (ASCII + CRLF, no codepage switch)"
         run: python3 scripts/check_win_bundle.py
 
       - name: Setup .NET 8
