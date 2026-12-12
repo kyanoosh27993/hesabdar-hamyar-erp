@@ -2,9 +2,9 @@
 
 | مشخصه | مقدار |
 |---|---|
-| نسخه سند | 1.9 |
+| نسخه سند | 2.0 |
 | تاریخ آخرین به‌روزرسانی | ۱۴۰۵/۰۹/۲۱ |
-| نسخه محصول | 0.6.2 |
+| نسخه محصول | 0.6.3 |
 | آخرین Commit و شاهد CI | کامیت‌های 0.6.2 — رفع START.bat `6390ae0` + اصلاح YAML workflow `677b386` — شاهدان موفق روی `677b386`: `phase3-ui` run `48951834323` = success و `status-sync` run `48951834196` = success و **`ci-backend` run `48951834471` = success (شامل گام گارد جدید win-bundle)** و `release-source` run `48951834266` = success — **ریلیز خودکار v0.6.2 منتشر شد** (`hesabdar-erp-source-v0.6.2.zip`، ۸٬۸۹۹٬۸۱۹ بایت؛ صفحه ریلیز عمومی HTTP 200) | شاهدان پیشین: کامیت 0.6.1 `8691db3` — `phase3-ui` run `47995903215` (۲۰۲ تست سبز) و `status-sync` run `47995903168` و `release-source` run `47995903199` = success؛ شاهد Backend فاز ۴-ب: `ci-backend` run `47921627281` = success (روی `ecdce93` — build+unit+migrate+integration+docker)؛ ثبت شفاف: اجرای اول ci-backend روی `6390ae0` (run `48951675879`) به‌دلیل خطای YAML نام گام در سطح startup شکست خورد و در کامیت `677b386` اصلاح و سبز شد |
 | وضعیت کل پروژه | فازهای ۰-۲ Implemented؛ فاز ۳ Tested + فاز ۳.۵ Implemented؛ فاز ۴-الف (کدینگ یونیک چهارسطحی — ADR-020 + بازطراحی نمایشی تم‌ها و کلیدهای سطر — ADR-021) Implemented با گیت ماشینی سبز (۱۹۰ تست + سه گارد + build) — تأیید بصری همه فازهای قبلی با دستور کتبی صاحب برنامه ۱۴۰۵/۰۹/۱۷ («فازهای قبلی همه دیده شده و تایید میشود»)؛ **فاز ۴-ب (Backend و endpointهای واقعی) Implemented — پذیرش کامل مراحل ۱-۶ دستور صاحب برنامه ([گزارش پذیرش](docs/reports/PHASE4B_REPORT.md))**؛ مرحله ۴ (اتصال واقعی کدینگ به API) در **0.6.1** کامل شد: لایه codingApi + write-through روی ۱۷ عملیات کدینگ + همگرایی با حقیقت PostgreSQL + ۴ تست اتصال — گیت محلی سبز **۲۰۲/۲۰۲ تست + سه گارد + build** — مبنای کامل سبز: کامپایل/Migration/RLS/تست/CI/Dockerfile + Q03 نهایی ([ADR-022](docs/phase2/decisions/ADR-022.md)) + لایسنس ماژولی تجاری ([ADR-023](docs/phase2/decisions/ADR-023.md))؛ **ریلیز سورس کامل ماشینی است** (workflow `release-source`) |
 

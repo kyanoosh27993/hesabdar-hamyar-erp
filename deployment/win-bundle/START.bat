@@ -3,11 +3,15 @@ setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 
 :: ============================================================
-::  Hesabdar Hamyar ERP - local offline Windows launcher (v0.6.2)
+::  Hesabdar Hamyar ERP - local offline Windows launcher (v0.6.3)
 ::  Portable PostgreSQL in pgsql\ ; database in data\ ; keys in config\
 ::  IMPORTANT: keep this file PURE ASCII with CRLF line endings.
 ::  Persian text or a codepage-switch line inside a .bat corrupts cmd parsing
 ::  (that was the root cause of the v0.6.0 startup failure).
+::  v0.6.3: every part of step [3/4] prints a visible sub-step line,
+::  psql/createdb run with -w (never wait on an invisible password prompt),
+::  the wait for port 5000 was raised to 240 seconds, and DIAG.bat
+::  shows the exact failing step visibly when something goes wrong.
 ::  Persian instructions: see README-*.md in this folder.
 :: ============================================================
 
@@ -66,15 +70,24 @@ if errorlevel 1 (
 )
 
 echo [3/4] Preparing database hesabdar and this install's keys ...
-"%PGBIN%\psql.exe" -U hesabdar -h 127.0.0.1 -p %PGPORT% -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='hesabdar'" 2>nul | findstr "1" >nul
+echo   [3/4] step 1/3 - checking database connection ...
+:: -w = never ask for a password: on any auth problem, fail with a VISIBLE
+:: error instead of waiting forever on an invisible prompt (v0.6.3 fix).
+"%PGBIN%\psql.exe" -w -U hesabdar -h 127.0.0.1 -p %PGPORT% -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='hesabdar'" 2>nul | findstr "1" >nul
 if errorlevel 1 (
-    "%PGBIN%\createdb.exe" -U hesabdar -h 127.0.0.1 -p %PGPORT% hesabdar
+    echo   [3/4] step 2/3 - creating database hesabdar ...
+    "%PGBIN%\createdb.exe" -w -U hesabdar -h 127.0.0.1 -p %PGPORT% hesabdar 2>nul
     if errorlevel 1 (
-        echo ERROR: creating database hesabdar failed - see logs\pg.log
+        echo ERROR: database preparation failed.
+        echo Run DIAG.bat in this folder - it shows the exact failing step visibly.
+        echo Also check for a hidden error dialog behind this window (Alt+Tab).
         pause
         exit /b 1
     )
+) else (
+    echo   [3/4] step 2/3 - database already exists - reusing it ...
 )
+echo   [3/4] step 3/3 - writing this install's keys ...
 
 :: Keys are generated on first run and kept in config\ (no secrets in source - SECURITY 7.2)
 :: WriteAllText keeps the files BOM-free ASCII - "> file" in PowerShell would be UTF-16.
@@ -94,8 +107,8 @@ set ASPNETCORE_URLS=http://localhost:5000
 echo [4/4] Starting Hesabdar ERP - it opens in its own window ...
 start "Hesabdar ERP (running - do not close this window)" Hesabdar.Api.Host.exe
 
-:: Wait until port 5000 answers (first run can take up to 2 minutes - migrations)
-powershell -NoProfile -Command "$ok=$false;for($i=0;$i -lt 240;$i++){try{$c=New-Object Net.Sockets.TcpClient('127.0.0.1',5000);$c.Close();$ok=$true;break}catch{Start-Sleep -Milliseconds 500}};Set-Content -Path 'config\.port-ready.tmp' -Value ([string]$ok)"
+:: Wait until port 5000 answers (first run can take up to 4 minutes - migrations)
+powershell -NoProfile -Command "$ok=$false;for($i=0;$i -lt 480;$i++){try{$c=New-Object Net.Sockets.TcpClient('127.0.0.1',5000);$c.Close();$ok=$true;break}catch{Start-Sleep -Milliseconds 500}};Set-Content -Path 'config\.port-ready.tmp' -Value ([string]$ok)"
 set /p PORT_READY=<"config\.port-ready.tmp"
 del "config\.port-ready.tmp" >nul 2>&1
 
@@ -115,10 +128,14 @@ if "%PORT_READY%"=="True" (
     echo Server is ready - opening browser ...
     start "" http://localhost:5000
 ) else (
-    echo WARNING: server did not answer on port 5000 within 120 seconds.
-    echo Check the server window and logs - the browser was NOT opened.
+    echo WARNING: server did not answer on port 5000 within 240 seconds.
+    echo The server window keeps running - wait one more minute and refresh
+    echo the browser at http://localhost:5000 . If it never opens, look at
+    echo the server window and the logs folder, or run DIAG.bat.
 )
 echo.
 echo You can minimize or close THIS window; the server keeps running.
 echo To stop the program and the database, run STOP.bat.
+echo TIP: never click inside a black console window to select text -
+echo selection pauses the script until you press Enter.
 pause
