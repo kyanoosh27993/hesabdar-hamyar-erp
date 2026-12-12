@@ -3,16 +3,16 @@ setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 
 :: ============================================================
-::  Hesabdar Hamyar ERP - local offline Windows launcher (v0.6.3)
+::  Hesabdar Hamyar ERP - local offline Windows launcher (v0.6.4)
 ::  Portable PostgreSQL in pgsql\ ; database in data\ ; keys in config\
 ::  IMPORTANT: keep this file PURE ASCII with CRLF line endings.
 ::  Persian text or a codepage-switch line inside a .bat corrupts cmd parsing
 ::  (that was the root cause of the v0.6.0 startup failure).
-::  v0.6.3: every part of step [3/4] prints a visible sub-step line,
-::  psql/createdb run with -w (never wait on an invisible password prompt),
-::  the wait for port 5000 was raised to 240 seconds, and DIAG.bat
-::  shows the exact failing step visibly when something goes wrong.
-::  Persian instructions: see README-*.md in this folder.
+::  v0.6.4: psql.exe/createdb.exe are OPTIONAL now - if they are missing
+::  the app creates database hesabdar itself on first start
+::  (report: a user bundle shipped without psql.exe/createdb.exe and
+::  START.bat froze silently at step 1/3 because the error was hidden
+::  by 2>nul). Persian instructions: see README-*.md in this folder.
 :: ============================================================
 
 set PGBIN=%~dp0pgsql\bin
@@ -28,6 +28,7 @@ if not exist "Hesabdar.Api.Host.exe" (
 )
 if not exist "%PGBIN%\pg_ctl.exe" (
     echo ERROR: pgsql\bin\pg_ctl.exe not found next to START.bat - bundle incomplete.
+    echo Download the full offline bundle from the project GitHub Releases page.
     pause
     exit /b 1
 )
@@ -70,22 +71,25 @@ if errorlevel 1 (
 )
 
 echo [3/4] Preparing database hesabdar and this install's keys ...
-echo   [3/4] step 1/3 - checking database connection ...
-:: -w = never ask for a password: on any auth problem, fail with a VISIBLE
-:: error instead of waiting forever on an invisible prompt (v0.6.3 fix).
-"%PGBIN%\psql.exe" -w -U hesabdar -h 127.0.0.1 -p %PGPORT% -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='hesabdar'" 2>nul | findstr "1" >nul
-if errorlevel 1 (
-    echo   [3/4] step 2/3 - creating database hesabdar ...
-    "%PGBIN%\createdb.exe" -w -U hesabdar -h 127.0.0.1 -p %PGPORT% hesabdar 2>nul
+:: v0.6.4: psql.exe/createdb.exe are OPTIONAL. The app creates the
+:: database itself on first start (EnsureDatabaseAsync in the server).
+:: If psql.exe exists we still use it - it makes first start a bit faster.
+if exist "%PGBIN%\psql.exe" (
+    echo   [3/4] step 1/3 - checking database hesabdar ...
+    "%PGBIN%\psql.exe" -w -U hesabdar -h 127.0.0.1 -p %PGPORT% -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='hesabdar'" 2>nul | findstr "1" >nul
     if errorlevel 1 (
-        echo ERROR: database preparation failed.
-        echo Run DIAG.bat in this folder - it shows the exact failing step visibly.
-        echo Also check for a hidden error dialog behind this window (Alt+Tab).
-        pause
-        exit /b 1
+        echo   [3/4] step 2/3 - creating database hesabdar ...
+        "%PGBIN%\createdb.exe" -w -U hesabdar -h 127.0.0.1 -p %PGPORT% hesabdar 2>nul
+        if errorlevel 1 (
+            echo   NOTE: psql could not create it - no problem,
+            echo   the app creates the database itself on first start.
+        )
+    ) else (
+        echo   [3/4] step 2/3 - database already exists - reusing it ...
     )
 ) else (
-    echo   [3/4] step 2/3 - database already exists - reusing it ...
+    echo   [3/4] psql.exe not found in pgsql\bin - NOT an error since v0.6.4:
+    echo   the app creates database hesabdar itself on first start.
 )
 echo   [3/4] step 3/3 - writing this install's keys ...
 

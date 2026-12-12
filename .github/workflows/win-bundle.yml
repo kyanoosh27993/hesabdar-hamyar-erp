@@ -1,0 +1,104 @@
+# حسابدار همیار ERP — بسته نصبی آفلاین ویندوز (win-bundle)
+# پاسخ به پرسش صاحب برنامه: «چرا فایل exe در گیت هاب ریلز نشده؟» — تا نسخه 0.6.3
+# فقط ZIP سورس طبق دستور اولیه صاحب برنامه منتشر می‌شد و بسته ویندوزیِ موجود بیرون از CI
+# سرهم شده بود؛ همین باعث غیبت psql.exe/createdb.exe در pgsql\bin نصب صاحب برنامه شد
+# (گزارش DIAG). از v0.6.4 خودِ CI بسته کامل آفلاین می‌سازد و به هر ریلیز ضمیمه می‌کند:
+# EXE خودکفای win-x64 + PostgreSQL پرتابل کامل (همه فایل‌ها، شامل psql/createdb) +
+# رابط کاربری ساخته‌شده + START/STOP/DIAG + گام گارد کامل‌بودن که بسته ناقص را قرمز می‌کند.
+name: win-bundle
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: win-bundle
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: "Guard — Windows bundle scripts (ASCII + CRLF)"
+        run: python3 scripts/check_win_bundle.py
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend (wwwroot)
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          test -f dist/index.html
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish backend (self-contained single-file EXE, win-x64)
+        run: dotnet publish src/backend/src/Hesabdar.Api.Host/Hesabdar.Api.Host.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
+
+      - name: Assemble bundle folder
+        run: |
+          set -euo pipefail
+          mkdir -p bundle/wwwroot
+          cp -r frontend/dist/. bundle/wwwroot/
+          cp publish/Hesabdar.Api.Host.exe bundle/
+          cp deployment/win-bundle/START.bat deployment/win-bundle/STOP.bat deployment/win-bundle/DIAG.bat "deployment/win-bundle/README-نصب.md" bundle/
+          curl -sSL -o pgsql-binaries.zip "https://get.enterprisedb.com/postgresql/postgresql-16.6-1-windows-x64-binaries.zip"
+          unzip -q pgsql-binaries.zip -d pgtmp
+          PGROOT="$(dirname "$(dirname "$(find pgtmp -name pg_ctl.exe -print -quit)")")"
+          echo "PGROOT=$PGROOT"
+          mv "$PGROOT" bundle/pgsql
+          rm -rf bundle/pgsql/include bundle/pgsql/symbols
+          du -sh bundle/pgsql
+
+      - name: Completeness guard (a broken/incomplete bundle fails HERE)
+        run: |
+          set -euo pipefail
+          missing=0
+          for f in Hesabdar.Api.Host.exe START.bat STOP.bat DIAG.bat wwwroot/index.html pgsql/bin/pg_ctl.exe pgsql/bin/pg_isready.exe pgsql/bin/initdb.exe pgsql/bin/psql.exe pgsql/bin/createdb.exe pgsql/bin/libpq.dll; do
+            if ! test -f "bundle/$f"; then echo "MISSING: $f"; missing=1; fi
+          done
+          test "$missing" -eq 0
+          echo "bundle completeness: OK - all required files present"
+
+      - name: ZIP bundle
+        run: |
+          set -euo pipefail
+          TAG="${{ github.event.release.tag_name }}"
+          if test -z "$TAG"; then TAG="v$(python3 -c 'import json;print(json.load(open("frontend/package.json"))["version"])')"; fi
+          ASSET="hesabdar-win-bundle-${TAG}.zip"
+          cd bundle
+          zip -r "../$ASSET" .
+          cd ..
+          ls -lh "$ASSET"
+          echo "ASSET=$ASSET" >> "$GITHUB_ENV"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Attach to GitHub Release
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ASSET" --clobber
+          else
+            gh release create "$TAG" "$ASSET" --title "بسته نصبی آفلاین ویندوز — $TAG" --notes "بسته کامل نصب آفلاین برای ویندوز: EXE خودکفا + PostgreSQL پرتابل کامل + رابط کاربری + START/STOP/DIAG. ساخت خودکار CI (workflow win-bundle)."
+          fi
+          echo "assets now on release $TAG:"
+          gh release view "$TAG" --json assets --jq '.assets | map(.name) | join(", ")'

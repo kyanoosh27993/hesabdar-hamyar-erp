@@ -163,8 +163,11 @@ if (Directory.Exists(wwwroot))
     app.MapFallbackToFile("index.html");
 
 // ---------- Migration در آغاز (قابل خاموش‌کردن برای نصب دستی — Migration نسخه‌دار بند ۵۳) ----------
+// پیش از مهاجرت: ساخت خودکار پایگاه‌داده در صورت نبود (۰.۶.۴) — بسته نصبی آفلاین دیگر به
+// psql.exe/createdb.exe وابسته نیست (گزارش DIAG صاحب برنامه: این دو در pgsql\bin نصب او غایب بودند).
 if (Environment.GetEnvironmentVariable("HESABDAR_MIGRATE_ON_START") == "1")
 {
+    await EnsureDatabaseAsync(connectionString);
     await MigrateAsync(app.Services);
     await SeedAsync(app.Services);
 }
@@ -179,6 +182,40 @@ static async Task MigrateAsync(IServiceProvider sp)
     await scope.ServiceProvider.GetRequiredService<FiscalCalendarDbContext>().Database.MigrateAsync();
     await scope.ServiceProvider.GetRequiredService<CurrencyDbContext>().Database.MigrateAsync();
     await scope.ServiceProvider.GetRequiredService<LedgerDbContext>().Database.MigrateAsync();
+}
+
+/// <summary>
+/// ساخت خودکار پایگاه‌داده برنامه در صورت نبود (۰.۶.۴) — از اتصال به پایگاه‌داده پیش‌فرض postgres.
+/// ریشه: بسته نصبی ویندوزی کاربر psql.exe/createdb.exe را نداشت و START.bat در مرحله 1/3 بی‌صدا
+/// می‌مانست (خطای فرمان با 2>nul پنهان می‌شد). از این پس برنامه خودش پایگاه‌داده را می‌سازد
+/// و بسته آفلاین حتی بدون psql.exe کار می‌کند. CREATE DATABASE خارج از تراکنش اجرا می‌شود.
+/// </summary>
+static async Task EnsureDatabaseAsync(string connectionString)
+{
+    var name = new Npgsql.NpgsqlConnectionStringBuilder(connectionString).Database ?? "hesabdar";
+    var b = new Npgsql.NpgsqlConnectionStringBuilder(connectionString) { Database = "postgres", Pooling = false };
+    try
+    {
+        using var conn = new Npgsql.NpgsqlConnection(b.ConnectionString);
+        await conn.OpenAsync();
+        using (var exists = conn.CreateCommand())
+        {
+            exists.CommandText = "SELECT 1 FROM pg_database WHERE datname = @name";
+            exists.Parameters.AddWithValue("name", name);
+            if (await exists.ExecuteScalarAsync() is not null) return; // از قبل هست — کاری نکن
+        }
+        using (var create = conn.CreateCommand())
+        {
+            create.CommandText = $"CREATE DATABASE \"{name}\"";
+            await create.ExecuteNonQueryAsync();
+        }
+        Console.WriteLine($"[hesabdar] database '{name}' was missing - created automatically.");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"[hesabdar] ERROR: cannot check/create database '{name}': {ex.Message}");
+        throw;
+    }
 }
 
 /// <summary>
