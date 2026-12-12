@@ -2,15 +2,28 @@
 # پاسخ به پرسش صاحب برنامه: «چرا فایل exe در گیت هاب ریلز نشده؟» — تا نسخه 0.6.3
 # فقط ZIP سورس طبق دستور اولیه صاحب برنامه منتشر می‌شد و بسته ویندوزیِ موجود بیرون از CI
 # سرهم شده بود؛ همین باعث غیبت psql.exe/createdb.exe در pgsql\bin نصب صاحب برنامه شد
-# (گزارش DIAG). از v0.6.4 خودِ CI بسته کامل آفلاین می‌سازد و به هر ریلیز ضمیمه می‌کند:
+# (گزارش DIAG). از v0.6.4 خودِ CI بسته کامل آفلاین می‌سازد و به ریلیز ضمیمه می‌کند:
 # EXE خودکفای win-x64 + PostgreSQL پرتابل کامل (همه فایل‌ها، شامل psql/createdb) +
 # رابط کاربری ساخته‌شده + START/STOP/DIAG + گام گارد کامل‌بودن که بسته ناقص را قرمز می‌کند.
+#
+# نکته‌ی ماشینی: تریگرِ «release: published» به‌کار نمی‌آید چون ریلیز را خودِ
+# release-source با GITHUB_TOKEN می‌سازد و رویدادهای ساخته‌شده با GITHUB_TOKEN
+# workflow دیگری را اجراه نمی‌کنند (قانون ضد-بازگشتی گیت‌هاب). زنجیره درست:
+# workflow_run روی اتمام release-source + گاردهای داخلی که فقط وقتی می‌سازد که
+# ریلیزِ نسخه جاری موجود باشد و بسته ویندوزی هنوز روی آن نگذاشته شده باشد.
 name: win-bundle
 
 on:
-  release:
-    types: [published]
+  workflow_run:
+    workflows: [release-source]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      force:
+        description: "بازسازی و بازگذاشتن بسته حتی اگر از قبل موجود باشد"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -32,7 +45,32 @@ jobs:
       - name: "Guard — Windows bundle scripts (ASCII + CRLF)"
         run: python3 scripts/check_win_bundle.py
 
+      - name: "Decide — does this release still need the Windows bundle?"
+        run: |
+          set -euo pipefail
+          TAG="v$(python3 -c 'import json;print(json.load(open("frontend/package.json"))["version"])')"
+          FORCE="${{ github.event.inputs.force }}"
+          echo "version tag: $TAG (force=$FORCE)"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG does not exist yet - nothing to attach - skipping."
+            echo "NEED_BUILD=0" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          if test "$FORCE" = "true"; then
+            echo "forced rebuild requested."
+            echo "NEED_BUILD=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -q '^hesabdar-win-bundle-'; then
+            echo "win-bundle asset already attached to $TAG - skipping rebuild."
+            echo "NEED_BUILD=0" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          echo "release $TAG exists without a windows bundle - building it now."
+          echo "NEED_BUILD=1" >> "$GITHUB_ENV"
+
       - name: Setup Node 24
+        if: env.NEED_BUILD == '1'
         uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -40,6 +78,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Build frontend (wwwroot)
+        if: env.NEED_BUILD == '1'
         working-directory: frontend
         run: |
           npm ci
@@ -47,14 +86,17 @@ jobs:
           test -f dist/index.html
 
       - name: Setup .NET 8
+        if: env.NEED_BUILD == '1'
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
 
       - name: Publish backend (self-contained single-file EXE, win-x64)
+        if: env.NEED_BUILD == '1'
         run: dotnet publish src/backend/src/Hesabdar.Api.Host/Hesabdar.Api.Host.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
 
       - name: Assemble bundle folder
+        if: env.NEED_BUILD == '1'
         run: |
           set -euo pipefail
           mkdir -p bundle/wwwroot
@@ -70,6 +112,7 @@ jobs:
           du -sh bundle/pgsql
 
       - name: Completeness guard (a broken/incomplete bundle fails HERE)
+        if: env.NEED_BUILD == '1'
         run: |
           set -euo pipefail
           missing=0
@@ -80,10 +123,10 @@ jobs:
           echo "bundle completeness: OK - all required files present"
 
       - name: ZIP bundle
+        if: env.NEED_BUILD == '1'
         run: |
           set -euo pipefail
-          TAG="${{ github.event.release.tag_name }}"
-          if test -z "$TAG"; then TAG="v$(python3 -c 'import json;print(json.load(open("frontend/package.json"))["version"])')"; fi
+          TAG="v$(python3 -c 'import json;print(json.load(open("frontend/package.json"))["version"])')"
           ASSET="hesabdar-win-bundle-${TAG}.zip"
           cd bundle
           zip -r "../$ASSET" .
@@ -93,6 +136,7 @@ jobs:
           echo "TAG=$TAG" >> "$GITHUB_ENV"
 
       - name: Attach to GitHub Release
+        if: env.NEED_BUILD == '1'
         run: |
           set -euo pipefail
           if gh release view "$TAG" >/dev/null 2>&1; then
