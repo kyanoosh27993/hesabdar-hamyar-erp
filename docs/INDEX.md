@@ -60,6 +60,7 @@
 | کدینگ یونیک در قرارداد API | phase2/API_CONTRACTS.md (بخش ۷.۶) | ۴-الف | Implemented (قرارداد client — endpoint فاز ۴) |
 | طراحی Workflow ریلیز آینده | release/RELEASE_WORKFLOW.md | ممیزی | Implemented (طراحی — اجرا در فاز ۴+) |
 | گارد هم‌گامی اسناد | ../scripts/check_status_sync.py + ../.github/workflows/status-sync.yml | ممیزی | Implemented (ADR-017) |
+| گارد اسکریپت‌های ویندوز (bat: فقط-ASCII + CRLF) | ../scripts/check_win_bundle.py + ../.github/workflows/ci-backend.yml | ۴-ب | Implemented (رفع ریشه خطای START.bat — 0.6.2) |
 | کد Frontend فاز ۳ + لایه دامنه ۳.۵ + کدینگ یونیک ۴-الف | ../frontend/ | ۳-۴ | Implemented (۱۸۸ تست + سه گارد + CI) |
 | CI فاز ۳ | ../.github/workflows/phase3-ui.yml | ۳ | Implemented |
 | نقشه راه | ../ROADMAP.md | ۰-۲ | Implemented |
