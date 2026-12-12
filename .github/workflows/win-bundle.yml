@@ -3,8 +3,13 @@
 # فقط ZIP سورس طبق دستور اولیه صاحب برنامه منتشر می‌شد و بسته ویندوزیِ موجود بیرون از CI
 # سرهم شده بود؛ همین باعث غیبت psql.exe/createdb.exe در pgsql\bin نصب صاحب برنامه شد
 # (گزارش DIAG). از v0.6.4 خودِ CI بسته کامل آفلاین می‌سازد و به ریلیز ضمیمه می‌کند:
-# EXE خودکفای win-x64 + PostgreSQL پرتابل کامل (همه فایل‌ها، شامل psql/createdb) +
+# EXE خودکفای win-x64 + PostgreSQL پرتابل (شامل psql/createdb/pg_ctl/initdb/libpq) +
 # رابط کاربری ساخته‌شده + START/STOP/DIAG + گام گارد کامل‌بودن که بسته ناقص را قرمز می‌کند.
+# از v0.6.5 فقط bin/lib/share PostgreSQL حمل می‌شود (پرسش صاحب برنامه: «چرا حجم زیاد است؟»):
+# پراب مستقل با HTTP Range روی central directory بسته رسمی EDB نشان داد pgAdmin 4
+# (۱۶٬۷۳۹ فایل / ۶۵۸٬۵۲۵٬۹۹۶ بایت غیرفشرده / ~۷۵٪ حجم بسته قبلی) + doc/StackBuilder/include
+# همراه باینری‌ها منتشر می‌شوند ولی سرور به هیچ‌کدام نیاز ندارد؛ نبودشان در گارد CI سنجیده می‌شود.
+# + asset دوم کوچک «app-only» (EXE+wwwroot+bat/README بدون PostgreSQL) برای ارتقای نصب موجود.
 #
 # نکته‌ی ماشینی: تریگرِ «release: published» به‌کار نمی‌آید چون ریلیز را خودِ
 # release-source با GITHUB_TOKEN می‌سازد و رویدادهای ساخته‌شده با GITHUB_TOKEN
@@ -93,7 +98,7 @@ jobs:
 
       - name: Publish backend (self-contained single-file EXE, win-x64)
         if: env.NEED_BUILD == '1'
-        run: dotnet publish src/backend/src/Hesabdar.Api.Host/Hesabdar.Api.Host.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
+        run: dotnet publish src/backend/src/Hesabdar.Api.Host/Hesabdar.Api.Host.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:SatelliteResourceLanguages=en -p:DebugType=none -p:DebugSymbols=false -o publish
 
       - name: Assemble bundle folder
         if: env.NEED_BUILD == '1'
@@ -108,7 +113,7 @@ jobs:
           PGROOT="$(dirname "$(dirname "$(find pgtmp -name pg_ctl.exe -print -quit)")")"
           echo "PGROOT=$PGROOT"
           mv "$PGROOT" bundle/pgsql
-          rm -rf bundle/pgsql/include bundle/pgsql/symbols
+          rm -rf bundle/pgsql/include bundle/pgsql/symbols bundle/pgsql/doc bundle/pgsql/StackBuilder "bundle/pgsql/pgAdmin 4"
           du -sh bundle/pgsql
 
       - name: Completeness guard (a broken/incomplete bundle fails HERE)
@@ -121,28 +126,49 @@ jobs:
           done
           test "$missing" -eq 0
           echo "bundle completeness: OK - all required files present"
+          # v0.6.5 - حمل pgAdmin/doc/StackBuilder/include ممنوع است (~75% حجم قبلی، بی‌کاربرد برای سرور)
+          for d in "bundle/pgsql/pgAdmin 4" bundle/pgsql/doc bundle/pgsql/StackBuilder bundle/pgsql/include; do
+            if test -d "$d"; then echo "FORBIDDEN payload still present: $d"; exit 1; fi
+          done
+          echo "prune check: OK - pgAdmin/doc/StackBuilder/include are not shipped"
 
-      - name: ZIP bundle
+      - name: Assemble app-only package (small zipped EXE - owner request for upgrading existing install)
+        if: env.NEED_BUILD == '1'
+        run: |
+          set -euo pipefail
+          mkdir -p appbundle/wwwroot
+          cp publish/Hesabdar.Api.Host.exe appbundle/
+          cp deployment/win-bundle/START.bat deployment/win-bundle/STOP.bat deployment/win-bundle/DIAG.bat "deployment/win-bundle/README-نصب.md" appbundle/
+          cp -r frontend/dist/. appbundle/wwwroot/
+          missing=0
+          for f in Hesabdar.Api.Host.exe START.bat STOP.bat DIAG.bat wwwroot/index.html; do
+            if ! test -f "appbundle/$f"; then echo "MISSING: $f"; missing=1; fi
+          done
+          test "$missing" -eq 0
+          echo "app-only package: OK - EXE + wwwroot + START/STOP/DIAG/README (no PostgreSQL)"
+
+      - name: ZIP both packages (deflate level 9)
         if: env.NEED_BUILD == '1'
         run: |
           set -euo pipefail
           TAG="v$(python3 -c 'import json;print(json.load(open("frontend/package.json"))["version"])')"
-          ASSET="hesabdar-win-bundle-${TAG}.zip"
-          cd bundle
-          zip -r "../$ASSET" .
-          cd ..
-          ls -lh "$ASSET"
-          echo "ASSET=$ASSET" >> "$GITHUB_ENV"
+          FULL="hesabdar-win-bundle-${TAG}.zip"
+          APP="hesabdar-app-win-x64-${TAG}.zip"
+          (cd bundle && zip -9 -q -r "../$FULL" .)
+          (cd appbundle && zip -9 -q -r "../$APP" .)
+          ls -lh "$FULL" "$APP"
+          echo "ASSET_FULL=$FULL" >> "$GITHUB_ENV"
+          echo "ASSET_APP=$APP" >> "$GITHUB_ENV"
           echo "TAG=$TAG" >> "$GITHUB_ENV"
 
-      - name: Attach to GitHub Release
+      - name: Attach both packages to GitHub Release
         if: env.NEED_BUILD == '1'
         run: |
           set -euo pipefail
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$ASSET" --clobber
+            gh release upload "$TAG" "$ASSET_FULL" "$ASSET_APP" --clobber
           else
-            gh release create "$TAG" "$ASSET" --title "بسته نصبی آفلاین ویندوز — $TAG" --notes "بسته کامل نصب آفلاین برای ویندوز: EXE خودکفا + PostgreSQL پرتابل کامل + رابط کاربری + START/STOP/DIAG. ساخت خودکار CI (workflow win-bundle)."
+            gh release create "$TAG" "$ASSET_FULL" "$ASSET_APP" --title "بسته نصبی آفلاین ویندوز — $TAG" --notes "دو بسته ویندوزی: hesabdar-win-bundle (نصب کامل آفلاین با PostgreSQL پرتابل) و hesabdar-app-win-x64 (فقط برنامه؛ برای ارتقای نصب موجود). ساخت خودکار CI (workflow win-bundle)."
           fi
           echo "assets now on release $TAG:"
           gh release view "$TAG" --json assets --jq '.assets | map(.name) | join(", ")'
